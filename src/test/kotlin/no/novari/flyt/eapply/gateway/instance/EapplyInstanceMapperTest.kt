@@ -2,19 +2,90 @@ package no.novari.flyt.eapply.gateway.instance
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import no.novari.cache.FintCache
+import no.novari.fint.model.felles.kompleksedatatyper.Identifikator
+import no.novari.fint.model.felles.kompleksedatatyper.Kontaktinformasjon
+import no.novari.fint.model.resource.Link
+import no.novari.fint.model.resource.administrasjon.personal.PersonalressursResource
+import no.novari.fint.model.resource.arkiv.noark.ArkivressursResource
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstance
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceElement
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceMetadata
+import no.novari.flyt.gateway.instance.exception.AbstractInstanceRejectedException
 import no.novari.flyt.gateway.instance.model.MultipartFileReference
 import no.novari.flyt.gateway.instance.model.instance.InstanceObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import org.springframework.http.MediaType
 import java.util.UUID
 
 class EapplyInstanceMapperTest {
     private val objectMapper = jacksonObjectMapper()
-    private val mapper = EapplyInstanceMapper()
+    private val personalressursCache: FintCache<String, PersonalressursResource> = mock()
+    private val arkivressursCache: FintCache<String, ArkivressursResource> = mock()
+    private val mapper = EapplyInstanceMapper(ResourceRepository(personalressursCache, arkivressursCache))
+
+    @Test
+    fun `maps responsible email via linked personal resource to archive resource self link`() {
+        val email = "  RESPONSIBLE@example.org  "
+        val archiveHref = "https://api.example.org/arkivressurs/42"
+        val personalressurs =
+            PersonalressursResource().apply {
+                kontaktinformasjon = Kontaktinformasjon().apply { epostadresse = "responsible@example.org" }
+                brukernavn = Identifikator().apply { identifikatorverdi = "caseworker" }
+            }
+        val otherArkivressurs =
+            ArkivressursResource().apply {
+                addPersonalressurs(Link("https://api.example.org/personalressurs/another-caseworker"))
+                addSelf(Link("https://api.example.org/arkivressurs/43"))
+            }
+        val arkivressurs =
+            ArkivressursResource().apply {
+                addPersonalressurs(Link("https://api.example.org/personalressurs/brukernavn/CASEWORKER"))
+                addSelf(Link(archiveHref))
+            }
+        `when`(personalressursCache.getAllDistinct()).thenReturn(listOf(personalressurs))
+        `when`(arkivressursCache.getAllDistinct()).thenReturn(listOf(otherArkivressurs, arkivressurs))
+
+        val instance = EapplyInstance(elements = listOf(element("Case.ResponsibleEmail", email)))
+        val result = mapper.map(99L, instance) { error("Unexpected file") }
+
+        assertEquals(mapOf("Case.ResponsibleEmail" to email, "saksansvarlig" to archiveHref), result.valuePerKey)
+    }
+
+    @Test
+    fun `rejects unresolved responsible email before persisting files`() {
+        val instance =
+            EapplyInstance(
+                elements =
+                    listOf(
+                        element("MainDocument", mapOf("partName" to "mainDocument")),
+                        element("Case.ResponsibleEmail", "unknown@example.org"),
+                    ),
+            )
+
+        val error =
+            assertThrows(AbstractInstanceRejectedException::class.java) {
+                mapper.map(99L, instance) { error("Unexpected file") }
+            }
+
+        assertEquals("No archive resource found for Case.ResponsibleEmail", error.message)
+    }
+
+    @Test
+    fun `omits archive resource when responsible email is blank`() {
+        val instance =
+            EapplyInstance(
+                elements = listOf(element("Case.ResponsibleEmail", " "), element("saksansvarlig", "client-provided")),
+            )
+
+        val result = mapper.map(99L, instance) { error("Unexpected file") }
+
+        assertEquals(mapOf("Case.ResponsibleEmail" to " "), result.valuePerKey)
+    }
 
     @Test
     fun `maps case instance values to instance object`() {

@@ -15,6 +15,28 @@ class EapplyFormDefinitionMapperTest {
     private val mapper = EapplyFormDefinitionMapper()
 
     @Test
+    fun `exposes saksansvarlig for forms declaring responsible email`() {
+        val metadata = EapplyFormMetadata(formId = "eapply-case-1234", formDisplayName = "Sak")
+        val flatEmail = stringElement("Case.ResponsibleEmail", "Saksbehandler epost")
+        val groupedEmail =
+            group(
+                id = "Case",
+                displayName = "Sak",
+                elements = listOf(stringElement("ResponsibleEmail", "Saksbehandler epost")),
+            )
+        val saksansvarlig = stringValue("saksansvarlig", "Saksansvarlig")
+
+        val flat = mapper.toIntegrationMetadata(99L, EapplyFormDefinition(metadata, listOf(flatEmail)))
+        val grouped = mapper.toIntegrationMetadata(99L, EapplyFormDefinition(metadata, listOf(groupedEmail)))
+
+        assertEquals(
+            listOf(stringValue("Case.ResponsibleEmail", "Saksbehandler epost"), saksansvarlig),
+            flat.instanceMetadata.instanceValueMetadata,
+        )
+        assertEquals(listOf(saksansvarlig), grouped.instanceMetadata.instanceValueMetadata)
+    }
+
+    @Test
     fun `maps case metadata to integration metadata`() {
         val formDefinition =
             EapplyFormDefinition(

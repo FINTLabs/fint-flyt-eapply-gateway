@@ -1,5 +1,7 @@
 package no.novari.flyt.eapply.gateway.metadata
 
+import no.novari.flyt.eapply.gateway.CASE_RESPONSIBLE_EMAIL_KEY
+import no.novari.flyt.eapply.gateway.SAKSANSVARLIG_KEY
 import no.novari.flyt.eapply.gateway.metadata.model.EapplyFormDefinition
 import no.novari.flyt.eapply.gateway.metadata.model.EapplyFormElement
 import no.novari.flyt.gateway.metadata.IntegrationMetadataMapper
@@ -17,6 +19,7 @@ class EapplyFormDefinitionMapper : IntegrationMetadataMapper<EapplyFormDefinitio
         incomingMetadata: EapplyFormDefinition,
     ): IntegrationMetadata {
         val metadata = requireNotNull(incomingMetadata.metadata)
+        val content = toMetadataContent(incomingMetadata.elements.orEmpty().filterNot { it.id == SAKSANSVARLIG_KEY })
 
         return IntegrationMetadata(
             sourceApplicationId = sourceApplicationId,
@@ -24,9 +27,18 @@ class EapplyFormDefinitionMapper : IntegrationMetadataMapper<EapplyFormDefinitio
             sourceApplicationIntegrationUri = null,
             integrationDisplayName = requireNotNull(metadata.formDisplayName),
             version = metadata.version,
-            instanceMetadata = toMetadataContent(incomingMetadata.elements.orEmpty()),
+            instanceMetadata =
+                if (content.hasResponsibleEmail()) {
+                    content.copy(instanceValueMetadata = content.instanceValueMetadata + SAKSANSVARLIG_METADATA)
+                } else {
+                    content
+                },
         )
     }
+
+    private fun InstanceMetadataContent.hasResponsibleEmail(): Boolean =
+        instanceValueMetadata.any { it.key == CASE_RESPONSIBLE_EMAIL_KEY } ||
+            categories.any { it.content.hasResponsibleEmail() }
 
     private fun toMetadataContent(
         elements: List<EapplyFormElement>,
@@ -112,5 +124,11 @@ class EapplyFormDefinitionMapper : IntegrationMetadataMapper<EapplyFormDefinitio
 
     private companion object {
         private const val GROUP_TYPE = "Group"
+        private val SAKSANSVARLIG_METADATA =
+            InstanceValueMetadata(
+                displayName = "Saksansvarlig",
+                type = InstanceValueMetadata.Type.STRING,
+                key = SAKSANSVARLIG_KEY,
+            )
     }
 }
