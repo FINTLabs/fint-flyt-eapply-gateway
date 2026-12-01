@@ -82,6 +82,10 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:$springdocOpenApiVersion")
 
     implementation("no.novari:flyt-gateway-starter:5.0.0")
+    implementation("no.novari:flyt-cache:3.0.1")
+    implementation("no.novari:fint-model-resource:1.0.1")
+    implementation("no.novari:fint-administrasjon-resource-model-java:4.1.0")
+    implementation("no.novari:fint-arkiv-resource-model-java:4.1.0")
 
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 

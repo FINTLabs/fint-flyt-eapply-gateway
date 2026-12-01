@@ -1,8 +1,12 @@
 package no.novari.flyt.eapply.gateway.instance
 
 import com.fasterxml.jackson.databind.JsonNode
+import no.novari.flyt.eapply.gateway.CASE_RESPONSIBLE_EMAIL_KEY
+import no.novari.flyt.eapply.gateway.SAKSANSVARLIG_KEY
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstance
+import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceElement
 import no.novari.flyt.gateway.instance.MultipartInstanceMapper
+import no.novari.flyt.gateway.instance.exception.AbstractInstanceRejectedException
 import no.novari.flyt.gateway.instance.exception.MultipartFileReferenceException
 import no.novari.flyt.gateway.instance.model.MultipartFileReference
 import no.novari.flyt.gateway.instance.model.instance.InstanceObject
@@ -11,16 +15,20 @@ import org.springframework.stereotype.Service
 import java.util.UUID
 
 @Service
-class EapplyInstanceMapper : MultipartInstanceMapper<EapplyInstance> {
+class EapplyInstanceMapper(
+    private val resourceRepository: ResourceRepository,
+) : MultipartInstanceMapper<EapplyInstance> {
     override fun map(
         sourceApplicationId: Long,
         incomingInstance: EapplyInstance,
         persistFile: (MultipartFileReference) -> UUID,
     ): InstanceObject {
+        val elements = incomingInstance.elements.orEmpty()
+        val saksansvarlig = resolveSaksansvarlig(elements)
         val valuePerKey = linkedMapOf<String, String>()
         val objectCollectionPerKey = linkedMapOf<String, MutableList<InstanceObject>>()
 
-        incomingInstance.elements.orEmpty().forEach { element ->
+        elements.filterNot { it.id == SAKSANSVARLIG_KEY }.forEach { element ->
             mapValue(
                 key = requireNotNull(element.id),
                 value = element.value,
@@ -30,11 +38,31 @@ class EapplyInstanceMapper : MultipartInstanceMapper<EapplyInstance> {
             )
         }
 
+        saksansvarlig?.let { valuePerKey[SAKSANSVARLIG_KEY] = it }
         return InstanceObject(
             valuePerKey = valuePerKey,
             objectCollectionPerKey = objectCollectionPerKey.toInstanceObjectCollections(),
         )
     }
+
+    private fun resolveSaksansvarlig(elements: List<EapplyInstanceElement>): String? {
+        val values =
+            elements
+                .filter { it.id == CASE_RESPONSIBLE_EMAIL_KEY }
+                .mapNotNull { it.value?.takeUnless(JsonNode::isNull) }
+        val value = values.firstOrNull() ?: return null
+        if (values.size > 1 || !value.isTextual) {
+            throw SaksansvarligException("$CASE_RESPONSIBLE_EMAIL_KEY must contain a single email address")
+        }
+
+        val email = value.asText().trim().takeIf(String::isNotEmpty) ?: return null
+        return resourceRepository.getArkivressursHrefFromPersonEmail(email)
+            ?: throw SaksansvarligException("No archive resource found for $CASE_RESPONSIBLE_EMAIL_KEY")
+    }
+
+    private class SaksansvarligException(
+        message: String,
+    ) : AbstractInstanceRejectedException(message)
 
     private fun mapValue(
         key: String,
