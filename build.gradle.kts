@@ -86,7 +86,6 @@ dependencies {
     implementation("no.novari:fint-model-resource:1.0.1")
     implementation("no.novari:fint-administrasjon-resource-model-java:4.1.0")
     implementation("no.novari:fint-arkiv-resource-model-java:4.1.0")
-    implementation("javax.validation:validation-api:2.0.1.Final")
 
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 

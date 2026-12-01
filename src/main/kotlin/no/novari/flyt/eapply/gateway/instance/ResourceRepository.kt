@@ -12,6 +12,7 @@ class ResourceRepository(
 ) {
     fun getArkivressursHrefFromPersonEmail(email: String): String? {
         val normalizedEmail = email.trim().takeIf(String::isNotEmpty) ?: return null
+        // shortcut: scan both caches per lookup, add indexes if measured lookup latency warrants it
         val username =
             personalressursResourceCache
                 .getAllDistinct()

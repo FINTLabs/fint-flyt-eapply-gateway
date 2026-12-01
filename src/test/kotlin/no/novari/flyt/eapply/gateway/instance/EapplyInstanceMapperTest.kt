@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.http.MediaType
 import java.util.UUID
@@ -73,6 +74,19 @@ class EapplyInstanceMapperTest {
             }
 
         assertEquals("No archive resource found for Case.ResponsibleEmail", error.message)
+    }
+
+    @Test
+    fun `rejects multiple values for responsible email`() {
+        assertInvalidResponsibleEmail(
+            element("Case.ResponsibleEmail", "first@example.org"),
+            element("Case.ResponsibleEmail", "second@example.org"),
+        )
+    }
+
+    @Test
+    fun `rejects non-text responsible email`() {
+        assertInvalidResponsibleEmail(element("Case.ResponsibleEmail", 42))
     }
 
     @Test
@@ -245,6 +259,17 @@ class EapplyInstanceMapperTest {
             ),
             persistedFileReferences,
         )
+    }
+
+    private fun assertInvalidResponsibleEmail(vararg elements: EapplyInstanceElement) {
+        val instance = EapplyInstance(elements = elements.toList())
+        val error =
+            assertThrows(AbstractInstanceRejectedException::class.java) {
+                mapper.map(99L, instance) { error("Unexpected file") }
+            }
+
+        assertEquals("Case.ResponsibleEmail must contain a single email address", error.message)
+        verifyNoInteractions(personalressursCache, arkivressursCache)
     }
 
     private fun element(

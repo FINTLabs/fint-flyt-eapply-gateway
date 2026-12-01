@@ -34,6 +34,11 @@ class EapplyFormDefinitionMapperTest {
             flat.instanceMetadata.instanceValueMetadata,
         )
         assertEquals(listOf(saksansvarlig), grouped.instanceMetadata.instanceValueMetadata)
+        val category = grouped.instanceMetadata.categories.single()
+        assertEquals(
+            listOf(stringValue("Case.ResponsibleEmail", "Saksbehandler epost")),
+            category.content.instanceValueMetadata,
+        )
     }
 
     @Test
