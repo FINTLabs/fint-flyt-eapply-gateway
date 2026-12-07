@@ -15,7 +15,6 @@ data class EapplyFormDefinition(
     )
     val metadata: EapplyFormMetadata? = null,
     @field:NotEmpty
-    @field:Valid
     @field:Schema(
         description = "Top-level form elements. Nested group elements are represented through child elements.",
         requiredMode = Schema.RequiredMode.REQUIRED,

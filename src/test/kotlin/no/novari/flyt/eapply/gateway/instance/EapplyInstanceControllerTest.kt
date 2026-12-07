@@ -5,37 +5,18 @@ import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceElement
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceMetadata
 import no.novari.flyt.gateway.instance.MultipartInstanceProcessor
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
-import org.mockito.Answers
-import org.mockito.Mockito.mock
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.springframework.http.MediaType
-import org.springframework.http.ResponseEntity
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.mock.web.MockMultipartHttpServletRequest
-import org.springframework.security.core.Authentication
 import org.springframework.web.multipart.MultipartFile
 
 class EapplyInstanceControllerTest {
-    private var processedAuthentication: Authentication? = null
-    private var processedInstance: EapplyInstance? = null
-    private var processedMultipartFiles: Collection<MultipartFile>? = null
-
-    @Suppress("UNCHECKED_CAST")
-    private val eapplyInstanceProcessor =
-        mock(MultipartInstanceProcessor::class.java) { invocation ->
-            if (invocation.method.name == "processInstance" && invocation.arguments.firstOrNull() is Authentication) {
-                processedAuthentication = invocation.getArgument(0)
-                processedInstance = invocation.getArgument(1)
-                processedMultipartFiles = invocation.getArgument(2)
-                ResponseEntity.ok().build<Void>()
-            } else {
-                Answers.RETURNS_DEFAULTS.answer(invocation)
-            }
-        } as MultipartInstanceProcessor<EapplyInstance>
-
-    private val eapplyCaseStatusService = mock(EapplyCaseStatusService::class.java)
-    private val authentication = mock(Authentication::class.java)
+    private val eapplyInstanceProcessor: MultipartInstanceProcessor<EapplyInstance> = mock()
+    private val eapplyCaseStatusService: EapplyCaseStatusService = mock()
     private val controller =
         EapplyInstanceController(
             eapplyInstanceProcessor = eapplyInstanceProcessor,
@@ -91,11 +72,13 @@ class EapplyInstanceControllerTest {
                 )
             }
 
-        controller.postMultipartInstance(instance, request, authentication)
+        controller.postMultipartInstance(instance, request)
 
-        assertSame(authentication, processedAuthentication)
-        assertEquals("eapply-journalpost", processedInstance?.metadata?.formId)
-        assertEquals("instance-123", processedInstance?.metadata?.instanceId)
-        assertEquals(listOf("mainDocument"), processedMultipartFiles?.map { it.name })
+        val processedInstance = argumentCaptor<EapplyInstance>()
+        val processedMultipartFiles = argumentCaptor<Collection<MultipartFile>>()
+        verify(eapplyInstanceProcessor).processInstance(processedInstance.capture(), processedMultipartFiles.capture())
+        assertEquals("eapply-journalpost", processedInstance.firstValue.metadata?.formId)
+        assertEquals("instance-123", processedInstance.firstValue.metadata?.instanceId)
+        assertEquals(listOf("mainDocument"), processedMultipartFiles.firstValue.map { it.name })
     }
 }

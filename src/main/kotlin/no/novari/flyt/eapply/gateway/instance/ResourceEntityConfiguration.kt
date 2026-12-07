@@ -1,101 +1,77 @@
 package no.novari.flyt.eapply.gateway.instance
 
-import no.novari.cache.FintCache
-import no.novari.cache.FintCacheManager
 import no.novari.fint.model.resource.administrasjon.personal.PersonalressursResource
 import no.novari.fint.model.resource.arkiv.noark.ArkivressursResource
-import no.novari.kafka.consuming.ErrorHandlerConfiguration
-import no.novari.kafka.consuming.ErrorHandlerFactory
-import no.novari.kafka.consuming.ListenerConfiguration
-import no.novari.kafka.consuming.ParameterizedListenerContainerFactoryService
-import no.novari.kafka.topic.name.EntityTopicNameParameters
-import no.novari.kafka.topic.name.TopicNamePrefixParameters
-import org.apache.kafka.clients.consumer.ConsumerRecord
+import no.novari.flyt.cache.FlytCache
+import no.novari.kafka.starter.topic.KafkaTopics
+import org.apache.kafka.common.TopicPartition
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.kafka.listener.ConcurrentMessageListenerContainer
+import org.springframework.kafka.annotation.KafkaListener
+import org.springframework.kafka.listener.AbstractConsumerSeekAware
+import org.springframework.kafka.listener.CommonErrorHandler
+import org.springframework.kafka.listener.ConsumerSeekAware
+import org.springframework.kafka.listener.DefaultErrorHandler
+import org.springframework.kafka.support.KafkaHeaders
+import org.springframework.messaging.handler.annotation.Header
+import org.springframework.messaging.handler.annotation.Payload
+import org.springframework.util.backoff.FixedBackOff
 import java.util.Locale
 
 @Configuration
-class ResourceEntityConfiguration(
-    private val cacheManager: FintCacheManager,
-    private val listenerFactoryService: ParameterizedListenerContainerFactoryService,
-    private val errorHandlerFactory: ErrorHandlerFactory,
-) {
+class ResourceEntityConfiguration {
     @Bean
-    fun personalressursResourceCache(): FintCache<String, PersonalressursResource> =
+    fun kafkaErrorHandler(): CommonErrorHandler = DefaultErrorHandler(FixedBackOff(0, 0))
+
+    @Bean
+    fun personalressursResourceTopic(topics: KafkaTopics) = topics.entity("administrasjon-personal-personalressurs")
+
+    @Bean
+    fun arkivressursResourceTopic(topics: KafkaTopics) = topics.entity("arkiv-noark-arkivressurs")
+
+    @Bean
+    fun personalressursResourceCache(): FlytCache<String, PersonalressursResource> =
         createCache(PersonalressursResource::class.java)
 
     @Bean
-    fun arkivressursResourceCache(): FintCache<String, ArkivressursResource> =
+    fun arkivressursResourceCache(): FlytCache<String, ArkivressursResource> =
         createCache(ArkivressursResource::class.java)
 
-    @Bean
-    fun personalressursResourceEntityConsumer(
-        personalressursResourceCache: FintCache<String, PersonalressursResource>,
-    ): ConcurrentMessageListenerContainer<String, PersonalressursResource> =
-        createCacheConsumer(
-            "administrasjon-personal-personalressurs",
-            PersonalressursResource::class.java,
-            personalressursResourceCache,
-        )
+    private fun <T : Any> createCache(resourceClass: Class<T>): FlytCache<String, T> =
+        FlytCache(resourceClass.name.lowercase(Locale.ROOT))
+}
 
-    @Bean
-    fun arkivressursResourceEntityConsumer(
-        arkivressursResourceCache: FintCache<String, ArkivressursResource>,
-    ): ConcurrentMessageListenerContainer<String, ArkivressursResource> =
-        createCacheConsumer("arkiv-noark-arkivressurs", ArkivressursResource::class.java, arkivressursResourceCache)
+@Configuration
+class ResourceEntityConsumers(
+    private val personalressursResourceCache: FlytCache<String, PersonalressursResource>,
+    private val arkivressursResourceCache: FlytCache<String, ArkivressursResource>,
+) : AbstractConsumerSeekAware() {
+    @KafkaListener(topics = ["#{@personalressursResourceTopic.name}"])
+    fun onPersonalressursResource(
+        @Payload(required = false) resource: PersonalressursResource?,
+        @Header(KafkaHeaders.RECEIVED_KEY, required = false) key: String?,
+    ) = personalressursResourceCache.update(key, resource)
 
-    private fun <T : Any> createCache(resourceClass: Class<T>): FintCache<String, T> =
-        cacheManager.createCache(resourceClass.name.lowercase(Locale.ROOT), String::class.java, resourceClass)
+    @KafkaListener(topics = ["#{@arkivressursResourceTopic.name}"])
+    fun onArkivressursResource(
+        @Payload(required = false) resource: ArkivressursResource?,
+        @Header(KafkaHeaders.RECEIVED_KEY, required = false) key: String?,
+    ) = arkivressursResourceCache.update(key, resource)
 
-    private fun <T : Any> createCacheConsumer(
-        resourceName: String,
-        resourceClass: Class<T>,
-        cache: FintCache<String, T>,
-    ): ConcurrentMessageListenerContainer<String, T> {
-        val listenerConfiguration =
-            ListenerConfiguration
-                .stepBuilder()
-                .groupIdApplicationDefault()
-                .maxPollRecordsKafkaDefault()
-                .maxPollIntervalKafkaDefault()
-                .seekToBeginningOnAssignment()
-                .build()
-        val errorHandlerConfiguration =
-            ErrorHandlerConfiguration
-                .stepBuilder<T>()
-                .noRetries()
-                .skipFailedRecords()
-                .build()
-        val topic =
-            EntityTopicNameParameters
-                .builder()
-                .topicNamePrefixParameters(
-                    TopicNamePrefixParameters
-                        .stepBuilder()
-                        .orgIdApplicationDefault()
-                        .domainContextApplicationDefault()
-                        .build(),
-                ).resourceName(resourceName)
-                .build()
-
-        return listenerFactoryService
-            .createRecordListenerContainerFactory(
-                resourceClass,
-                cache::applyResourceRecord,
-                listenerConfiguration,
-                errorHandlerFactory.createErrorHandler(errorHandlerConfiguration),
-            ).createContainer(topic)
+    override fun onPartitionsAssigned(
+        assignments: Map<TopicPartition, Long>,
+        callback: ConsumerSeekAware.ConsumerSeekCallback,
+    ) {
+        super.onPartitionsAssigned(assignments, callback)
+        callback.seekToBeginning(assignments.keys)
     }
 }
 
-internal fun <T : Any> FintCache<String, T>.applyResourceRecord(record: ConsumerRecord<String, T>) {
-    val key = record.key() ?: return
-    val resource = record.value()
-    if (resource == null) {
-        remove(key)
-    } else {
-        put(key, resource)
-    }
+/** Cached under the record key; a tombstone removes it, and a record without a key is skipped. */
+internal fun <T : Any> FlytCache<String, T>.update(
+    key: String?,
+    resource: T?,
+) {
+    if (key == null) return
+    if (resource == null) remove(key) else put(key, resource)
 }

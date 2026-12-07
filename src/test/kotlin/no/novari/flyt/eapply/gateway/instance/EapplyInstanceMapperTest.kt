@@ -1,32 +1,34 @@
 package no.novari.flyt.eapply.gateway.instance
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import no.novari.cache.FintCache
 import no.novari.fint.model.felles.kompleksedatatyper.Identifikator
 import no.novari.fint.model.felles.kompleksedatatyper.Kontaktinformasjon
 import no.novari.fint.model.resource.Link
 import no.novari.fint.model.resource.administrasjon.personal.PersonalressursResource
 import no.novari.fint.model.resource.arkiv.noark.ArkivressursResource
+import no.novari.flyt.cache.FlytCache
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstance
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceElement
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstanceMetadata
 import no.novari.flyt.gateway.instance.exception.AbstractInstanceRejectedException
+import no.novari.flyt.gateway.instance.exception.MultipartFileReferenceException
 import no.novari.flyt.gateway.instance.model.MultipartFileReference
 import no.novari.flyt.gateway.instance.model.instance.InstanceObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.springframework.http.MediaType
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.util.UUID
 
 class EapplyInstanceMapperTest {
     private val objectMapper = jacksonObjectMapper()
-    private val personalressursCache: FintCache<String, PersonalressursResource> = mock()
-    private val arkivressursCache: FintCache<String, ArkivressursResource> = mock()
+    private val personalressursCache: FlytCache<String, PersonalressursResource> = mock()
+    private val arkivressursCache: FlytCache<String, ArkivressursResource> = mock()
     private val mapper = EapplyInstanceMapper(ResourceRepository(personalressursCache, arkivressursCache))
 
     @Test
@@ -48,8 +50,8 @@ class EapplyInstanceMapperTest {
                 addPersonalressurs(Link("https://api.example.org/personalressurs/brukernavn/CASEWORKER"))
                 addSelf(Link(archiveHref))
             }
-        `when`(personalressursCache.getAllDistinct()).thenReturn(listOf(personalressurs))
-        `when`(arkivressursCache.getAllDistinct()).thenReturn(listOf(otherArkivressurs, arkivressurs))
+        `when`(personalressursCache.distinctValues()).thenReturn(listOf(personalressurs))
+        `when`(arkivressursCache.distinctValues()).thenReturn(listOf(otherArkivressurs, arkivressurs))
 
         val instance = EapplyInstance(elements = listOf(element("Case.ResponsibleEmail", email)))
         val result = mapper.map(99L, instance) { error("Unexpected file") }
@@ -138,6 +140,21 @@ class EapplyInstanceMapperTest {
             ),
             result,
         )
+    }
+
+    @Test
+    fun `rejects a file reference whose partName is not text`() {
+        val instance =
+            EapplyInstance(
+                metadata = EapplyInstanceMetadata(formId = "eapply-journalpost-1234", instanceId = "100402"),
+                elements = listOf(element("MainDocument", mapOf("partName" to mapOf("name" to "mainDocument")))),
+            )
+
+        val exception =
+            assertThrows<MultipartFileReferenceException> {
+                mapper.map(sourceApplicationId = 99L, incomingInstance = instance, persistFile = { UUID.randomUUID() })
+            }
+        assertEquals("partName must not be blank", exception.message)
     }
 
     @Test

@@ -15,11 +15,10 @@ import no.novari.flyt.eapply.gateway.instance.model.CaseStatus
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstance
 import no.novari.flyt.eapply.gateway.instance.model.EapplyMultipartInstanceRequestDocumentation
 import no.novari.flyt.gateway.instance.MultipartInstanceProcessor
-import no.novari.flyt.webresourceserver.UrlPaths.EXTERNAL_API
+import no.novari.flyt.security.UrlPaths.EXTERNAL_API
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -77,8 +76,6 @@ class EapplyInstanceController(
     )
     @GetMapping("{sourceApplicationInstanceId}/status")
     fun getCaseStatus(
-        @Parameter(hidden = true)
-        authentication: Authentication,
         @Parameter(
             description = "Source application instance id from eApply.",
             example = "instance-123",
@@ -86,7 +83,7 @@ class EapplyInstanceController(
         @PathVariable sourceApplicationInstanceId: String,
     ): ResponseEntity<CaseStatus> =
         eapplyCaseStatusService
-            .getCaseStatus(authentication, sourceApplicationInstanceId)
+            .getCaseStatus(sourceApplicationInstanceId)
             ?.let { ResponseEntity.ok(it) }
             ?: throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
@@ -138,10 +135,8 @@ class EapplyInstanceController(
     )
     fun postInstance(
         @Valid @RequestBody eapplyInstance: EapplyInstance,
-        @Parameter(hidden = true)
-        authentication: Authentication,
     ): ResponseEntity<Void> {
-        return eapplyInstanceProcessor.processInstance(authentication, eapplyInstance, emptyList())
+        return eapplyInstanceProcessor.processInstance(eapplyInstance, emptyList())
     }
 
     @Operation(
@@ -200,11 +195,8 @@ class EapplyInstanceController(
         @Valid @RequestPart(INSTANCE_PART_NAME) eapplyInstance: EapplyInstance,
         @Parameter(hidden = true)
         multipartRequest: MultipartHttpServletRequest,
-        @Parameter(hidden = true)
-        authentication: Authentication,
     ): ResponseEntity<Void> {
         return eapplyInstanceProcessor.processInstance(
-            authentication = authentication,
             incomingInstance = eapplyInstance,
             multipartFiles =
                 multipartRequest.multiFileMap

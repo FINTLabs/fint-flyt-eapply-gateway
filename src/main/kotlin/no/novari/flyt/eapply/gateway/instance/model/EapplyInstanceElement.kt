@@ -1,8 +1,8 @@
 package no.novari.flyt.eapply.gateway.instance.model
 
-import com.fasterxml.jackson.databind.JsonNode
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotBlank
+import tools.jackson.databind.JsonNode
 
 @Schema(description = "eApply instance element value.")
 data class EapplyInstanceElement(

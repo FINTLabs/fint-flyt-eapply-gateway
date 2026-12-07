@@ -1,42 +1,28 @@
 package no.novari.flyt.eapply.gateway.instance
 
+import no.novari.flyt.eapply.gateway.instance.model.CaseStatus
 import no.novari.flyt.gateway.instance.HistoryClient
-import no.novari.flyt.webresourceserver.security.client.sourceapplication.SourceApplicationAuthorizationService
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import no.novari.flyt.security.SourceApplication
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
-import org.springframework.security.core.Authentication
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 class EapplyCaseStatusServiceTest {
-    private val sourceApplicationAuthorizationService = mock(SourceApplicationAuthorizationService::class.java)
-    private val historyClient = mock(HistoryClient::class.java)
-    private val authentication = mock(Authentication::class.java)
-    private val service =
-        EapplyCaseStatusService(
-            sourceApplicationAuthorizationService = sourceApplicationAuthorizationService,
-            historyClient = historyClient,
-        )
+    private val historyClient: HistoryClient = mock()
+    private val service = EapplyCaseStatusService(historyClient)
 
     @Test
-    fun `returns archive case id for source application instance`() {
-        `when`(sourceApplicationAuthorizationService.getSourceApplicationId(authentication)).thenReturn(42L)
-        `when`(historyClient.getArchiveInstanceId(42L, "instance-123")).thenReturn("2026/456")
+    fun `returns case status when archive case id exists`() {
+        whenever(historyClient.getArchiveInstanceId(SourceApplication.EAPPLY.id, "instance-1")).thenReturn("archive-1")
 
-        val result = service.getCaseStatus(authentication, "instance-123")
-
-        assertEquals("2026/456", result?.archiveCaseId)
-        verify(historyClient).getArchiveInstanceId(42L, "instance-123")
+        assertThat(service.getCaseStatus("instance-1")).isEqualTo(CaseStatus("archive-1"))
     }
 
     @Test
     fun `returns null when archive case id is missing`() {
-        `when`(sourceApplicationAuthorizationService.getSourceApplicationId(authentication)).thenReturn(42L)
+        whenever(historyClient.getArchiveInstanceId(SourceApplication.EAPPLY.id, "instance-1")).thenReturn(null)
 
-        val result = service.getCaseStatus(authentication, "instance-123")
-
-        assertNull(result)
+        assertThat(service.getCaseStatus("instance-1")).isNull()
     }
 }

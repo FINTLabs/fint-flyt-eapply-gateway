@@ -1,6 +1,5 @@
 package no.novari.flyt.eapply.gateway.instance
 
-import com.fasterxml.jackson.databind.JsonNode
 import no.novari.flyt.eapply.gateway.CASE_RESPONSIBLE_EMAIL_KEY
 import no.novari.flyt.eapply.gateway.SAKSANSVARLIG_KEY
 import no.novari.flyt.eapply.gateway.instance.model.EapplyInstance
@@ -12,6 +11,7 @@ import no.novari.flyt.gateway.instance.model.MultipartFileReference
 import no.novari.flyt.gateway.instance.model.instance.InstanceObject
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
+import tools.jackson.databind.JsonNode
 import java.util.UUID
 
 @Service
@@ -51,11 +51,11 @@ class EapplyInstanceMapper(
                 .filter { it.id == CASE_RESPONSIBLE_EMAIL_KEY }
                 .mapNotNull { it.value?.takeUnless(JsonNode::isNull) }
         val value = values.firstOrNull() ?: return null
-        if (values.size > 1 || !value.isTextual) {
+        if (values.size > 1 || !value.isString) {
             throw SaksansvarligException("$CASE_RESPONSIBLE_EMAIL_KEY must contain a single email address")
         }
 
-        val email = value.asText().trim().takeIf(String::isNotEmpty) ?: return null
+        val email = value.asString().trim().takeIf(String::isNotEmpty) ?: return null
         return resourceRepository.getArkivressursHrefFromPersonEmail(email)
             ?: throw SaksansvarligException("No archive resource found for $CASE_RESPONSIBLE_EMAIL_KEY")
     }
@@ -72,9 +72,15 @@ class EapplyInstanceMapper(
         persistFile: (MultipartFileReference) -> UUID,
     ) {
         when {
-            value == null || value.isNull -> valuePerKey.putValue(key, "")
-            value.isArray -> objectCollectionPerKey.addObjects(key, value.map { toInstanceObject(it, persistFile) })
-            value.isObject ->
+            value == null || value.isNull -> {
+                valuePerKey.putValue(key, "")
+            }
+
+            value.isArray -> {
+                objectCollectionPerKey.addObjects(key, value.values().map { toInstanceObject(it, persistFile) })
+            }
+
+            value.isObject -> {
                 mapObject(
                     keyPrefix = key,
                     value = value,
@@ -82,8 +88,11 @@ class EapplyInstanceMapper(
                     objectCollectionPerKey = objectCollectionPerKey,
                     persistFile = persistFile,
                 )
+            }
 
-            else -> valuePerKey.putValue(key, value.toInstanceValue())
+            else -> {
+                valuePerKey.putValue(key, value.toInstanceValue())
+            }
         }
     }
 
@@ -190,9 +199,10 @@ class EapplyInstanceMapper(
     }
 
     private fun JsonNode.textField(fieldName: String): String? {
+        // Scalars only: Jackson 3 throws on asString() for objects and arrays, where Jackson 2 returned "".
         return get(fieldName)
-            ?.takeUnless { it.isNull }
-            ?.asText()
+            ?.takeIf { it.isValueNode && !it.isNull }
+            ?.asString()
             ?.takeIf(String::isNotBlank)
     }
 
@@ -207,7 +217,7 @@ class EapplyInstanceMapper(
     private fun JsonNode.toInstanceValue(): String {
         return when {
             isNull -> ""
-            isTextual || isNumber || isBoolean -> asText()
+            isString || isNumber || isBoolean -> asString()
             else -> toString()
         }
     }
