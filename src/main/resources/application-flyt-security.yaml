@@ -1,0 +1,20 @@
+novari:
+    flyt:
+        security:
+            external:
+                paths: /api/eapply/**
+                source-application: EAPPLY
+            # Swagger UI under /api, so only exact routes may be public. SwaggerAccessTest fails if the UI needs another.
+            public-paths:
+                - /api/eapply/swagger-ui
+                - /api/eapply/swagger-ui/index.html
+                - /api/eapply/swagger-ui/index.css
+                - /api/eapply/swagger-ui/swagger-ui.css
+                - /api/eapply/swagger-ui/swagger-ui-bundle.js
+                - /api/eapply/swagger-ui/swagger-ui-standalone-preset.js
+                - /api/eapply/swagger-ui/swagger-initializer.js
+                - /api/eapply/swagger-ui/favicon-16x16.png
+                - /api/eapply/swagger-ui/favicon-32x32.png
+                - /api/eapply/v3/api-docs
+                - /api/eapply/v3/api-docs/swagger-config
+                - /api/eapply/v3/api-docs.yaml

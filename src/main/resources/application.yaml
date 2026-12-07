@@ -1,11 +1,6 @@
 fint:
     application-id: fint-flyt-eapply-gateway
 
-logging:
-    level:
-        no.novari.cache.ehcache.FintEhCacheEventLogger: WARN
-        no.novari.flyt.webresourceserver: DEBUG
-
 server:
     error:
         include-message: always
@@ -16,7 +11,7 @@ spring:
         include:
             - flyt-kafka
             - flyt-logging
-            - flyt-web-resource-server
+            - flyt-security
             - flyt-file-client
             - flyt-authorization-client
 
@@ -26,6 +21,6 @@ spring:
 
 springdoc:
     swagger-ui:
-        path: ${novari.flyt.eapply.swagger.base-path:${novari.flyt.eapply.api.base-path:/api/eapply}}/swagger-ui
+        path: /api/eapply/swagger-ui
     api-docs:
-        path: ${novari.flyt.eapply.swagger.base-path:${novari.flyt.eapply.api.base-path:/api/eapply}}/v3/api-docs
+        path: /api/eapply/v3/api-docs

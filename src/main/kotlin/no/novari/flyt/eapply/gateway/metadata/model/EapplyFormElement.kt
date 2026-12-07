@@ -31,7 +31,6 @@ data class EapplyFormElement(
         example = "false",
     )
     val multiple: Boolean = false,
-    @field:Valid
     @field:Schema(description = "Nested child elements. Only Group elements can contain children.")
     val elements: List<@Valid EapplyFormElement>? = null,
 )

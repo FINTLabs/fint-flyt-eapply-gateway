@@ -11,10 +11,9 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import no.novari.flyt.eapply.gateway.OPEN_API_BEARER_AUTH_SCHEME
 import no.novari.flyt.eapply.gateway.metadata.model.EapplyFormDefinition
 import no.novari.flyt.gateway.metadata.IntegrationMetadataProcessor
-import no.novari.flyt.webresourceserver.UrlPaths.EXTERNAL_API
+import no.novari.flyt.security.UrlPaths.EXTERNAL_API
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -73,11 +72,8 @@ class EapplyIntegrationMetadataController(
     @PostMapping
     fun postMetadata(
         @RequestBody eapplyFormDefinition: EapplyFormDefinition,
-        @Parameter(hidden = true)
-        authentication: Authentication,
     ): ResponseEntity<Void> {
         return integrationMetadataProcessor.processIntegrationMetadata(
-            authentication = authentication,
             incomingMetadata = eapplyFormDefinition,
             integrationMetadataMapper = eapplyFormDefinitionMapper,
             integrationMetadataValidator = eapplyFormDefinitionValidator,

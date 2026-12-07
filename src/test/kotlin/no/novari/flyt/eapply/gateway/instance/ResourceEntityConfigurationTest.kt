@@ -1,41 +1,56 @@
 package no.novari.flyt.eapply.gateway.instance
 
-import no.novari.cache.FintCache
 import no.novari.fint.model.resource.Link
 import no.novari.fint.model.resource.arkiv.noark.ArkivressursResource
-import org.apache.kafka.clients.consumer.ConsumerRecord
+import org.apache.kafka.common.TopicPartition
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.inOrder
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.springframework.kafka.listener.ConsumerSeekAware
+import tools.jackson.module.kotlin.jacksonObjectMapper
 
 class ResourceEntityConfigurationTest {
-    private val cache: FintCache<String, ArkivressursResource> = mock()
+    private val cache = ResourceEntityConfiguration().arkivressursResourceCache()
+    private val listeners = ResourceEntityConsumers(mock(), cache)
 
     @Test
     fun `uses the Kafka key for updates and tombstones`() {
-        val resource = ArkivressursResource().apply { addSelf(Link("https://example.org/arkivressurs/42")) }
+        val mapper = jacksonObjectMapper()
+        val resource =
+            mapper.readValue(
+                mapper.writeValueAsString(
+                    ArkivressursResource().apply { addSelf(Link("https://example.org/arkivressurs/42")) },
+                ),
+                ArkivressursResource::class.java,
+            )
         val updatedResource = ArkivressursResource().apply { addSelf(Link("https://example.org/arkivressurs/43")) }
-        val tombstone = ConsumerRecord<String, ArkivressursResource>("arkivressurs", 0, 2, "resource-key", null)
 
-        cache.applyResourceRecord(ConsumerRecord("arkivressurs", 0, 0, "resource-key", resource))
-        cache.applyResourceRecord(ConsumerRecord("arkivressurs", 0, 1, "resource-key", updatedResource))
-        cache.applyResourceRecord(tombstone)
+        listeners.onArkivressursResource(resource, "resource-key")
+        assertThat(cache.get("resource-key")).isSameAs(resource)
 
-        inOrder(cache).apply {
-            verify(cache).put("resource-key", resource)
-            verify(cache).put("resource-key", updatedResource)
-            verify(cache).remove("resource-key")
-            verifyNoMoreInteractions()
-        }
+        listeners.onArkivressursResource(updatedResource, "resource-key")
+        assertThat(cache.get("resource-key")).isSameAs(updatedResource)
+
+        listeners.onArkivressursResource(null, "resource-key")
+        assertThat(cache.getOrNull("resource-key")).isNull()
     }
 
     @Test
     fun `ignores a record without a Kafka key`() {
-        val record = ConsumerRecord<String, ArkivressursResource>("arkivressurs", 0, 0, null, null)
+        listeners.onArkivressursResource(ArkivressursResource(), null)
+        listeners.onArkivressursResource(null, null)
 
-        cache.applyResourceRecord(record)
+        assertThat(cache.values()).isEmpty()
+    }
 
-        verifyNoInteractions(cache)
+    @Test
+    fun `assignment rebuilds the caches from the beginning`() {
+        val callback = mock<ConsumerSeekAware.ConsumerSeekCallback>()
+        val assignments = mapOf(TopicPartition("fintlabs-no.flyt.entity.arkiv-noark-arkivressurs", 0) to 42L)
+
+        listeners.onPartitionsAssigned(assignments, callback)
+
+        verify(callback).seekToBeginning(assignments.keys)
     }
 }

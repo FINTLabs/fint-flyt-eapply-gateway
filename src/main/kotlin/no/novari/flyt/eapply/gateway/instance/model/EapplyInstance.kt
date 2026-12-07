@@ -15,7 +15,6 @@ data class EapplyInstance(
     )
     val metadata: EapplyInstanceMetadata? = null,
     @field:NotEmpty
-    @field:Valid
     @field:Schema(
         description = "Instance values keyed by eApply element ids.",
         requiredMode = Schema.RequiredMode.REQUIRED,
