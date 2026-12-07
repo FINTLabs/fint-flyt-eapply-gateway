@@ -1,6 +1,6 @@
 [versions]
 spring-boot = "4.2.0"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 flyt-gateway-starter = "6.0.0"
 flyt-cache = "4.0.0"
 fint-model-resource = "1.0.1"
