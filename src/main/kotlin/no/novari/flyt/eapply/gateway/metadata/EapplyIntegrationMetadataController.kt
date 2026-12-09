@@ -48,23 +48,23 @@ class EapplyIntegrationMetadataController(
         responses =
             [
                 ApiResponse(
-                    responseCode = "200",
+                    responseCode = "202",
                     description = "Metadata accepted for processing.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "400",
-                    description = "Invalid form definition.",
+                    description = "Malformed or unreadable request body.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    responseCode = "422",
+                    description = "Form definition was read but rejected by the validator.",
                     content = [Content()],
                 ),
             ],

@@ -59,12 +59,7 @@ class EapplyInstanceController(
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
-                    content = [Content()],
-                ),
-                ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
@@ -109,23 +104,25 @@ class EapplyInstanceController(
         responses =
             [
                 ApiResponse(
-                    responseCode = "200",
+                    responseCode = "202",
                     description = "Instance accepted for processing.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "400",
-                    description = "Invalid instance payload.",
+                    description = "Malformed request body, or a field that breaks its constraints.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    responseCode = "422",
+                    description =
+                        "The instance was rejected during processing, for example because no active integration " +
+                            "exists for the form or the case owner could not be resolved.",
                     content = [Content()],
                 ),
             ],
@@ -167,23 +164,25 @@ class EapplyInstanceController(
         responses =
             [
                 ApiResponse(
-                    responseCode = "200",
+                    responseCode = "202",
                     description = "Multipart instance accepted for processing.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "400",
-                    description = "Invalid multipart instance payload.",
+                    description = "Malformed multipart request, or a field that breaks its constraints.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    responseCode = "422",
+                    description =
+                        "The instance was rejected during processing, for example because no active integration " +
+                            "exists for the form or the case owner could not be resolved.",
                     content = [Content()],
                 ),
             ],
