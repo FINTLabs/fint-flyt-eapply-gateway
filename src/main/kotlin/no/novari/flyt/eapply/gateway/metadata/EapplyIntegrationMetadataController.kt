@@ -48,7 +48,7 @@ class EapplyIntegrationMetadataController(
         responses =
             [
                 ApiResponse(
-                    responseCode = "200",
+                    responseCode = "202",
                     description = "Metadata accepted for processing.",
                     content = [Content()],
                 ),
@@ -65,6 +65,11 @@ class EapplyIntegrationMetadataController(
                 ApiResponse(
                     responseCode = "403",
                     description = "Source application is not authorized.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "422",
+                    description = "Invalid form definition.",
                     content = [Content()],
                 ),
             ],

@@ -109,7 +109,7 @@ class EapplyInstanceController(
         responses =
             [
                 ApiResponse(
-                    responseCode = "200",
+                    responseCode = "202",
                     description = "Instance accepted for processing.",
                     content = [Content()],
                 ),
@@ -126,6 +126,11 @@ class EapplyInstanceController(
                 ApiResponse(
                     responseCode = "403",
                     description = "Source application is not authorized.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "422",
+                    description = "Instance was rejected: validation error, or no active integration for it.",
                     content = [Content()],
                 ),
             ],
@@ -167,7 +172,7 @@ class EapplyInstanceController(
         responses =
             [
                 ApiResponse(
-                    responseCode = "200",
+                    responseCode = "202",
                     description = "Multipart instance accepted for processing.",
                     content = [Content()],
                 ),
@@ -184,6 +189,11 @@ class EapplyInstanceController(
                 ApiResponse(
                     responseCode = "403",
                     description = "Source application is not authorized.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "422",
+                    description = "Instance was rejected: validation error, or no active integration for it.",
                     content = [Content()],
                 ),
             ],
