@@ -20,6 +20,7 @@ spring:
             enabled: always
 
 springdoc:
+    writer-with-order-by-keys: true
     swagger-ui:
         path: /api/eapply/swagger-ui
     api-docs:
