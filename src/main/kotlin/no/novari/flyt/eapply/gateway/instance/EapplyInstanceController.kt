@@ -59,12 +59,7 @@ class EapplyInstanceController(
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
-                    content = [Content()],
-                ),
-                ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
@@ -115,22 +110,19 @@ class EapplyInstanceController(
                 ),
                 ApiResponse(
                     responseCode = "400",
-                    description = "Invalid instance payload.",
+                    description = "Malformed request body, or a field that breaks its constraints.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
-                    content = [Content()],
-                ),
-                ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "422",
-                    description = "Instance was rejected: validation error, or no active integration for it.",
+                    description =
+                        "Instance was read but rejected: the mapped instance failed validation, or there is no " +
+                            "active integration for it.",
                     content = [Content()],
                 ),
             ],
@@ -178,22 +170,19 @@ class EapplyInstanceController(
                 ),
                 ApiResponse(
                     responseCode = "400",
-                    description = "Invalid multipart instance payload.",
+                    description = "Malformed multipart request, or a field that breaks its constraints.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "401",
-                    description = "Missing or invalid bearer token.",
-                    content = [Content()],
-                ),
-                ApiResponse(
-                    responseCode = "403",
-                    description = "Source application is not authorized.",
+                    description = "Missing or invalid bearer token, or a token from another client.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "422",
-                    description = "Instance was rejected: validation error, or no active integration for it.",
+                    description =
+                        "Instance was read but rejected: the mapped instance failed validation, or there is no " +
+                            "active integration for it.",
                     content = [Content()],
                 ),
             ],
