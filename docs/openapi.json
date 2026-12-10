@@ -271,6 +271,7 @@
           },
           "multiple": {
             "type": "boolean",
+            "default": false,
             "description": "Whether this element can occur multiple times. Only Group elements can be multiple.",
             "example": false
           },
@@ -293,7 +294,6 @@
         },
         "required": [
           "displayName",
-          "multiple",
           "type"
         ]
       },
@@ -429,15 +429,8 @@
         "description": "Documentation schema for multipart eApply instance requests.",
         "properties": {
           "instance": {
-            "description": "eApply instance JSON. The multipart part name must be `instance`.",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/EapplyInstance"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/EapplyInstance",
+            "description": "eApply instance JSON. The multipart part name must be `instance`."
           },
           "mainDocument": {
             "type": [

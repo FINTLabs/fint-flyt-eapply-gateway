@@ -9,10 +9,9 @@ import io.swagger.v3.oas.annotations.media.Schema
 data class EapplyMultipartInstanceRequestDocumentation(
     @field:Schema(
         description = "eApply instance JSON. The multipart part name must be `instance`.",
-        implementation = EapplyInstance::class,
         requiredMode = Schema.RequiredMode.REQUIRED,
     )
-    val instance: EapplyInstance? = null,
+    val instance: EapplyInstance,
     @field:Schema(
         description = "Example binary file part referenced by `elements.value.partName`.",
         type = "string",

@@ -29,6 +29,8 @@ data class EapplyFormElement(
     @field:Schema(
         description = "Whether this element can occur multiple times. Only Group elements can be multiple.",
         example = "false",
+        defaultValue = "false",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED,
     )
     val multiple: Boolean = false,
     @field:Schema(description = "Nested child elements. Only Group elements can contain children.")
