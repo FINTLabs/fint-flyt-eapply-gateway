@@ -1,0 +1,457 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "description": "External API for receiving eApply metadata and instances in Flyt.",
+    "title": "Flyt eApply Gateway API",
+    "version": "v1"
+  },
+  "tags": [
+    {
+      "description": "Receive eApply form definitions as Flyt integration metadata.",
+      "name": "Metadata"
+    },
+    {
+      "description": "Receive eApply instances and retrieve case status.",
+      "name": "Instances"
+    }
+  ],
+  "paths": {
+    "/api/eapply/instances": {
+      "post": {
+        "description": "Receives an eApply instance as JSON and maps it to a Flyt instance.",
+        "operationId": "postMultipartInstance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EapplyInstance"
+              }
+            },
+            "multipart/form-data": {
+              "encoding": {
+                "instance": {
+                  "contentType": "application/json"
+                }
+              },
+              "example": {
+                "instance": {
+                  "metadata": {
+                    "formId": "eapply-journalpost",
+                    "instanceId": "instance-123"
+                  },
+                  "elements": [
+                    {
+                      "id": "MainDocument",
+                      "value": {
+                        "fileName": "application.pdf",
+                        "mediaType": "application/pdf",
+                        "partName": "mainDocument",
+                        "originalFilename": "application.pdf",
+                        "encoding": "binary"
+                      }
+                    }
+                  ]
+                },
+                "mainDocument": "<binary>"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/EapplyMultipartInstanceRequest"
+              }
+            }
+          },
+          "description": "eApply instance payload.",
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Instance accepted for processing."
+          },
+          "400": {
+            "description": "Malformed request body, or a field that breaks its constraints."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "422": {
+            "description": "The instance was rejected during processing, for example because no active integration exists for the form or the case owner could not be resolved."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Submit instance",
+        "tags": [
+          "Instances"
+        ]
+      }
+    },
+    "/api/eapply/instances/{sourceApplicationInstanceId}/status": {
+      "get": {
+        "description": "Returns the archive case id for an eApply instance when a Flyt case exists.",
+        "operationId": "getCaseStatus",
+        "parameters": [
+          {
+            "description": "Source application instance id from eApply.",
+            "example": "instance-123",
+            "in": "path",
+            "name": "sourceApplicationInstanceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "archiveCaseId": "2026/456"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CaseStatus"
+                }
+              }
+            },
+            "description": "Case status found."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "404": {
+            "description": "Case status was not found."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get case status",
+        "tags": [
+          "Instances"
+        ]
+      }
+    },
+    "/api/eapply/metadata": {
+      "post": {
+        "description": "Receives an eApply form definition and maps it to Flyt integration metadata.",
+        "operationId": "postMetadata",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "metadata": {
+                  "formId": "eapply-case",
+                  "formDisplayName": "Application",
+                  "version": 1
+                },
+                "elements": [
+                  {
+                    "id": "Case.Title",
+                    "displayName": "Title",
+                    "type": "String"
+                  }
+                ]
+              },
+              "schema": {
+                "$ref": "#/components/schemas/EapplyFormDefinition"
+              }
+            }
+          },
+          "description": "eApply form definition.",
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Metadata accepted for processing."
+          },
+          "400": {
+            "description": "Malformed or unreadable request body."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "422": {
+            "description": "Form definition was read but rejected by the validator."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Submit form metadata",
+        "tags": [
+          "Metadata"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CaseStatus": {
+        "type": "object",
+        "description": "Status for a source application instance.",
+        "properties": {
+          "archiveCaseId": {
+            "type": "string",
+            "description": "Archive case id for the Flyt case.",
+            "example": "2026/456"
+          }
+        },
+        "required": [
+          "archiveCaseId"
+        ]
+      },
+      "EapplyFormDefinition": {
+        "type": "object",
+        "description": "eApply form definition that is mapped to Flyt integration metadata.",
+        "properties": {
+          "elements": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Top-level form elements. Nested group elements are represented through child elements.",
+            "items": {
+              "$ref": "#/components/schemas/EapplyFormElement"
+            },
+            "minItems": 1
+          },
+          "metadata": {
+            "description": "Form-level metadata.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EapplyFormMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "elements",
+          "metadata"
+        ]
+      },
+      "EapplyFormElement": {
+        "type": "object",
+        "description": "eApply form element. Group elements can contain nested elements.",
+        "properties": {
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable element name.",
+            "example": "Title",
+            "minLength": 1
+          },
+          "elements": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Nested child elements. Only Group elements can contain children.",
+            "items": {
+              "$ref": "#/components/schemas/EapplyFormElement"
+            }
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Element id. Required by gateway validation and unique within the same sibling level.",
+            "example": "Case.Title"
+          },
+          "multiple": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether this element can occur multiple times. Only Group elements can be multiple.",
+            "example": false
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Element type. File maps to a Flyt file value. Bool and Boolean map to boolean values.",
+            "enum": [
+              "String",
+              "File",
+              "Bool",
+              "Boolean",
+              "Group"
+            ],
+            "example": "String",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "displayName",
+          "type"
+        ]
+      },
+      "EapplyFormMetadata": {
+        "type": "object",
+        "description": "Metadata that identifies an eApply form.",
+        "properties": {
+          "formDisplayName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Human-readable form name.",
+            "example": "Application",
+            "minLength": 1
+          },
+          "formId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source application integration id for the form.",
+            "example": "eapply-case",
+            "minLength": 1
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Form metadata version.",
+            "example": 1
+          }
+        },
+        "required": [
+          "formDisplayName",
+          "formId"
+        ]
+      },
+      "EapplyInstance": {
+        "type": "object",
+        "description": "eApply instance that is mapped to a Flyt instance.",
+        "properties": {
+          "elements": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Instance values keyed by eApply element ids.",
+            "items": {
+              "$ref": "#/components/schemas/EapplyInstanceElement"
+            },
+            "minItems": 1
+          },
+          "metadata": {
+            "description": "Instance-level metadata.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EapplyInstanceMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "elements",
+          "metadata"
+        ]
+      },
+      "EapplyInstanceElement": {
+        "type": "object",
+        "description": "eApply instance element value.",
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Element id from the form definition.",
+            "example": "Case.Title",
+            "minLength": 1
+          },
+          "value": {
+            "description": "Element value. Scalars map to Flyt values, objects map to nested keys, arrays map to object collections, and file objects can reference multipart parts through `partName`.",
+            "example": "\"Application title\"",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JsonNode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "EapplyInstanceMetadata": {
+        "type": "object",
+        "description": "Metadata that identifies an eApply instance.",
+        "properties": {
+          "formId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source application integration id for the form.",
+            "example": "eapply-case",
+            "minLength": 1
+          },
+          "instanceId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source application instance id.",
+            "example": "instance-123",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "formId",
+          "instanceId"
+        ]
+      },
+      "EapplyMultipartInstanceRequest": {
+        "type": "object",
+        "description": "Documentation schema for multipart eApply instance requests.",
+        "properties": {
+          "instance": {
+            "$ref": "#/components/schemas/EapplyInstance",
+            "description": "eApply instance JSON. The multipart part name must be `instance`."
+          },
+          "mainDocument": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "binary",
+            "description": "Example binary file part referenced by `elements.value.partName`."
+          }
+        },
+        "required": [
+          "instance"
+        ]
+      },
+      "JsonNode": {}
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  }
+}
