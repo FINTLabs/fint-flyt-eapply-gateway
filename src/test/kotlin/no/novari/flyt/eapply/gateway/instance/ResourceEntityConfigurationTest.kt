@@ -12,7 +12,7 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 
 class ResourceEntityConfigurationTest {
     private val cache = ResourceEntityConfiguration().arkivressursResourceCache()
-    private val listeners = ResourceEntityConsumers(mock(), cache)
+    private val listeners = ResourceEntityConsumers(mock(), cache, mock(), mock(), mock())
 
     @Test
     fun `uses the Kafka key for updates and tombstones`() {

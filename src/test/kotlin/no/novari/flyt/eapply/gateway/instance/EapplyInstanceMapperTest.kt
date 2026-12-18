@@ -104,6 +104,24 @@ class EapplyInstanceMapperTest {
     }
 
     @Test
+    fun `forwards archive selection links under the configured eApply field IDs`() {
+        val values =
+            mapOf(
+                "Case.AdministrativeUnit" to
+                    "https://api.felleskomponent.no/arkiv/noark/administrativenhet/systemid/200193",
+                "Case.AccessRestriction" to
+                    "https://api.felleskomponent.no/arkiv/kodeverk/tilgangsrestriksjon/systemid/200004",
+                "Case.ExemptionBasis" to
+                    "https://api.felleskomponent.no/arkiv/kodeverk/skjermingshjemmel/systemid/Offl. § 24 tredje ledd",
+            )
+        val instance = EapplyInstance(elements = values.map { (key, value) -> element(key, value) })
+
+        val result = mapper.map(99L, instance) { error("Unexpected file") }
+
+        assertEquals(values, result.valuePerKey)
+    }
+
+    @Test
     fun `maps case instance values to instance object`() {
         val instance =
             EapplyInstance(
