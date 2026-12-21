@@ -67,6 +67,16 @@ class EapplyInstanceController(
                     description = "Case status was not found.",
                     content = [Content()],
                 ),
+                ApiResponse(
+                    responseCode = "500",
+                    description = "System error in the gateway.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "502",
+                    description = "Flyt could not look up the case. Try again later.",
+                    content = [Content()],
+                ),
             ],
     )
     @GetMapping("{sourceApplicationInstanceId}/status")
@@ -119,10 +129,31 @@ class EapplyInstanceController(
                     content = [Content()],
                 ),
                 ApiResponse(
+                    responseCode = "413",
+                    description = "Request or file is too large.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "415",
+                    description = "Unsupported Content-Type.",
+                    content = [Content()],
+                ),
+                ApiResponse(
                     responseCode = "422",
                     description =
                         "The instance was rejected during processing, for example because no active integration " +
-                            "exists for the form or the case owner could not be resolved.",
+                            "exists for the form, the case owner could not be resolved, a file reference or " +
+                            "media type is invalid, or Flyt cannot store a file.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "500",
+                    description = "System error in the gateway. Send the instance again later.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "502",
+                    description = "Flyt could not store a file. Send the instance again later.",
                     content = [Content()],
                 ),
             ],
@@ -179,10 +210,31 @@ class EapplyInstanceController(
                     content = [Content()],
                 ),
                 ApiResponse(
+                    responseCode = "413",
+                    description = "Request or file is too large.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "415",
+                    description = "Unsupported Content-Type.",
+                    content = [Content()],
+                ),
+                ApiResponse(
                     responseCode = "422",
                     description =
                         "The instance was rejected during processing, for example because no active integration " +
-                            "exists for the form or the case owner could not be resolved.",
+                            "exists for the form, the case owner could not be resolved, a file reference or " +
+                            "media type is invalid, or Flyt cannot store a file.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "500",
+                    description = "System error in the gateway. Send the instance again later.",
+                    content = [Content()],
+                ),
+                ApiResponse(
+                    responseCode = "502",
+                    description = "Flyt could not store a file. Send the instance again later.",
                     content = [Content()],
                 ),
             ],

@@ -72,8 +72,20 @@
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
           },
+          "413": {
+            "description": "Request or file is too large."
+          },
+          "415": {
+            "description": "Unsupported Content-Type."
+          },
           "422": {
-            "description": "The instance was rejected during processing, for example because no active integration exists for the form or the case owner could not be resolved."
+            "description": "The instance was rejected during processing, for example because no active integration exists for the form, the case owner could not be resolved, a file reference or media type is invalid, or Flyt cannot store a file."
+          },
+          "500": {
+            "description": "System error in the gateway. Send the instance again later."
+          },
+          "502": {
+            "description": "Flyt could not store a file. Send the instance again later."
           }
         },
         "security": [
@@ -122,6 +134,12 @@
           },
           "404": {
             "description": "Case status was not found."
+          },
+          "500": {
+            "description": "System error in the gateway."
+          },
+          "502": {
+            "description": "Flyt could not look up the case. Try again later."
           }
         },
         "security": [
