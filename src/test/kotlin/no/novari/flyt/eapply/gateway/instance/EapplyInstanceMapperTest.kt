@@ -104,15 +104,12 @@ class EapplyInstanceMapperTest {
     }
 
     @Test
-    fun `forwards archive selection links under the configured eApply field IDs`() {
+    fun `forwards archive selection codes under the configured eApply field IDs`() {
         val values =
             mapOf(
-                "Case.AdministrativeUnit" to
-                    "https://api.felleskomponent.no/arkiv/noark/administrativenhet/systemid/200193",
-                "Case.AccessRestriction" to
-                    "https://api.felleskomponent.no/arkiv/kodeverk/tilgangsrestriksjon/systemid/200004",
-                "Case.ExemptionBasis" to
-                    "https://api.felleskomponent.no/arkiv/kodeverk/skjermingshjemmel/systemid/Offl. § 24 tredje ledd",
+                "Case.AdministrativeUnit" to "200193",
+                "Case.AccessRestriction" to "200004",
+                "Case.ExemptionBasis" to "Offl. § 13/fvl. § 13",
             )
         val instance = EapplyInstance(elements = values.map { (key, value) -> element(key, value) })
 

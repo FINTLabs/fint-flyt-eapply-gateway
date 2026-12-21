@@ -141,7 +141,7 @@
     },
     "/api/eapply/kodeverk/skjermingshjemmel": {
       "get": {
-        "description": "Send the entire `functionalId` as `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`. Flyt can use the legal ground code after `/systemid/` to set the archive value.\n\nExample instance element\n\n```json\n{\"id\": \"Case.ExemptionBasis\", \"value\": \"https://api.felleskomponent.no/arkiv/kodeverk/skjermingshjemmel/systemid/Offl. § 24 tredje ledd\"}\n```",
+        "description": "Send the legal ground code (`functionalId`) as `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`.\n\nExample instance element\n\n```json\n{\"id\": \"Case.ExemptionBasis\", \"value\": \"Offl. § 24 tredje ledd\"}\n```",
         "operationId": "getSkjermingshjemmelOptions",
         "responses": {
           "200": {
@@ -149,8 +149,8 @@
               "application/json": {
                 "example": [
                   {
-                    "technicalId": "https://api.felleskomponent.no/arkiv/kodeverk/skjermingshjemmel/systemid/200002",
-                    "functionalId": "https://api.felleskomponent.no/arkiv/kodeverk/skjermingshjemmel/systemid/Offl. § 24 tredje ledd",
+                    "technicalId": "200002",
+                    "functionalId": "Offl. § 24 tredje ledd",
                     "displayName": "[Offl. § 24 tredje ledd] Offl. § 24 tredje ledd (opplysninger for å unngå straffbare handlinger) #200002"
                   }
                 ],
@@ -184,7 +184,7 @@
     },
     "/api/eapply/kodeverk/tilgangsrestriksjon": {
       "get": {
-        "description": "Send the selected `id` as `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`, for example `Case.AccessRestriction`.",
+        "description": "Send the selected system ID (`id`) as a string in `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`, for example `Case.AccessRestriction`.",
         "operationId": "getTilgangsrestriksjonOptions",
         "responses": {
           "200": {
@@ -192,7 +192,7 @@
               "application/json": {
                 "example": [
                   {
-                    "id": "https://api.felleskomponent.no/arkiv/kodeverk/tilgangsrestriksjon/systemid/200004",
+                    "id": "200004",
                     "displayName": "[SPO] Sensitivt persondokument #200004"
                   }
                 ],
@@ -280,7 +280,7 @@
     },
     "/api/eapply/noark/administrativenhet": {
       "get": {
-        "description": "Send the selected `id` as `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`, for example `Case.AdministrativeUnit`.",
+        "description": "Send the selected system ID (`id`) as a string in `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`, for example `Case.AdministrativeUnit`.",
         "operationId": "getAdministrativEnhetOptions",
         "responses": {
           "200": {
@@ -288,7 +288,7 @@
               "application/json": {
                 "example": [
                   {
-                    "id": "https://api.felleskomponent.no/arkiv/noark/administrativenhet/systemid/200193",
+                    "id": "200193",
                     "displayName": "Tannlegevakt #200193"
                   }
                 ],
@@ -332,7 +332,7 @@
           },
           "id": {
             "type": "string",
-            "description": "Full FINT system ID link to submit as the selected value."
+            "description": "FINT system ID as a string. Submit it as the selected value."
           }
         },
         "required": [
@@ -603,11 +603,11 @@
           },
           "functionalId": {
             "type": "string",
-            "description": "Full FINT link with the functional code after /systemid/. Submit the entire value."
+            "description": "Functional legal ground code. Submit it as the selected value."
           },
           "technicalId": {
             "type": "string",
-            "description": "Original FINT system ID link for the code list entry."
+            "description": "FINT system ID for the code list entry, as a string."
           }
         },
         "required": [

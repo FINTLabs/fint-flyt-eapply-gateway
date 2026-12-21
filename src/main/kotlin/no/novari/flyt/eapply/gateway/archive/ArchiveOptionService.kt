@@ -48,7 +48,7 @@ class ArchiveOptionService(
                 val option = resource.toOption(resource.navn, code) ?: return@mapNotNull null
                 SkjermingshjemmelOption(
                     technicalId = option.id,
-                    functionalId = "${option.id.substringBeforeLast('/')}/$code",
+                    functionalId = code,
                     displayName = option.displayName,
                 )
             }.sortedBy(SkjermingshjemmelOption::displayName)
@@ -59,14 +59,15 @@ class ArchiveOptionService(
         code: String? = null,
     ): ArchiveOption? {
         val label = name?.takeIf(String::isNotBlank) ?: return null
-        val systemIdLink =
+        val systemId =
             selfLinks.orEmpty().firstNotNullOfOrNull { link ->
-                link.href?.takeIf { href ->
-                    href.substringBeforeLast('/').endsWith("/systemid") && href.substringAfterLast('/').isNotBlank()
-                }
+                val href = link.href ?: return@firstNotNullOfOrNull null
+                href
+                    .substringAfterLast('/')
+                    .takeIf { it.isNotBlank() && href.substringBeforeLast('/').endsWith("/systemid") }
             } ?: return null
         val codePrefix = code?.takeIf(String::isNotBlank)?.let { "[$it] " }.orEmpty()
-        return ArchiveOption(systemIdLink, "$codePrefix$label #${systemIdLink.substringAfterLast('/')}")
+        return ArchiveOption(systemId, "$codePrefix$label #$systemId")
     }
 }
 

@@ -118,13 +118,13 @@ class SourceApplicationAccessTest {
             AdministrativEnhetResource().apply {
                 navn = "Tannlegevakt"
                 addSelf(Link("$FINT_ARKIV/noark/administrativenhet/another-id/123"))
-                addSelf(Link(ADMINISTRATIV_ENHET_ID))
+                addSelf(Link(ADMINISTRATIV_ENHET_LINK))
             }
         val tilgangsrestriksjon =
             TilgangsrestriksjonResource().apply {
                 kode = "SPO"
                 navn = "Sensitivt persondokument"
-                addSelf(Link(TILGANGSRESTRIKSJON_ID))
+                addSelf(Link(TILGANGSRESTRIKSJON_LINK))
             }
         val futureRestriction =
             TilgangsrestriksjonResource().apply {
@@ -184,8 +184,9 @@ class SourceApplicationAccessTest {
                 getWithToken(SKJERMINGSHJEMMEL_PATH)
                     .andExpect(status().isOk)
                     .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].technicalId").value("$SKJERMINGSHJEMMEL_PREFIX/200002"))
-                    .andExpect(jsonPath("$[0].functionalId").value("$SKJERMINGSHJEMMEL_PREFIX/$HJEMMELSKODE"))
+                    .andExpect(jsonPath("$[0].technicalId").isString)
+                    .andExpect(jsonPath("$[0].technicalId").value("200002"))
+                    .andExpect(jsonPath("$[0].functionalId").value(HJEMMELSKODE))
                     .andExpect(jsonPath("$[0].displayName").value("[$HJEMMELSKODE] ${skjermingshjemmel.navn} #200002"))
                 getWithToken(ADMINISTRATIV_ENHET_PATH).andExpect(status().isServiceUnavailable)
             }
@@ -204,12 +205,14 @@ class SourceApplicationAccessTest {
                 getWithToken(ADMINISTRATIV_ENHET_PATH)
                     .andExpect(status().isOk)
                     .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].id").value(ADMINISTRATIV_ENHET_ID))
+                    .andExpect(jsonPath("$[0].id").isString)
+                    .andExpect(jsonPath("$[0].id").value("200193"))
                     .andExpect(jsonPath("$[0].displayName").value("Tannlegevakt #200193"))
                 getWithToken(TILGANGSRESTRIKSJON_PATH)
                     .andExpect(status().isOk)
                     .andExpect(jsonPath("$.length()").value(1))
-                    .andExpect(jsonPath("$[0].id").value(TILGANGSRESTRIKSJON_ID))
+                    .andExpect(jsonPath("$[0].id").isString)
+                    .andExpect(jsonPath("$[0].id").value("200004"))
                     .andExpect(jsonPath("$[0].displayName").value("[SPO] Sensitivt persondokument #200004"))
             }
 
@@ -289,8 +292,8 @@ private const val ADMINISTRATIV_ENHET_PATH = "/api/eapply/noark/administrativenh
 private const val TILGANGSRESTRIKSJON_PATH = "/api/eapply/kodeverk/tilgangsrestriksjon"
 private const val SKJERMINGSHJEMMEL_PATH = "/api/eapply/kodeverk/skjermingshjemmel"
 private const val FINT_ARKIV = "https://api.felleskomponent.no/arkiv"
-private const val ADMINISTRATIV_ENHET_ID = "$FINT_ARKIV/noark/administrativenhet/systemid/200193"
-private const val TILGANGSRESTRIKSJON_ID = "$FINT_ARKIV/kodeverk/tilgangsrestriksjon/systemid/200004"
+private const val ADMINISTRATIV_ENHET_LINK = "$FINT_ARKIV/noark/administrativenhet/systemid/200193"
+private const val TILGANGSRESTRIKSJON_LINK = "$FINT_ARKIV/kodeverk/tilgangsrestriksjon/systemid/200004"
 private const val SKJERMINGSHJEMMEL_PREFIX = "$FINT_ARKIV/kodeverk/skjermingshjemmel/systemid"
 private const val HJEMMELSKODE = "Offl. § 24 tredje ledd"
 private val archiveOptionPaths = listOf(ADMINISTRATIV_ENHET_PATH, TILGANGSRESTRIKSJON_PATH, SKJERMINGSHJEMMEL_PATH)

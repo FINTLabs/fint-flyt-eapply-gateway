@@ -38,7 +38,7 @@ class ArchiveOptionController(
     @Operation(
         summary = "List administrative units",
         description =
-            "Send the selected `id` as `elements[].value` when submitting an instance. " +
+            "Send the selected system ID (`id`) as a string in `elements[].value` when submitting an instance. " +
                 "Use the field ID from the eApply form definition as `elements[].id`, " +
                 "for example `Case.AdministrativeUnit`.",
     )
@@ -58,7 +58,7 @@ class ArchiveOptionController(
     @Operation(
         summary = "List access restrictions",
         description =
-            "Send the selected `id` as `elements[].value` when submitting an instance. " +
+            "Send the selected system ID (`id`) as a string in `elements[].value` when submitting an instance. " +
                 "Use the field ID from the eApply form definition as `elements[].id`, " +
                 "for example `Case.AccessRestriction`.",
     )
@@ -78,9 +78,8 @@ class ArchiveOptionController(
     @Operation(
         summary = "List legal grounds for shielding",
         description =
-            "Send the entire `functionalId` as `elements[].value` when submitting an instance. " +
-                "Use the field ID from the eApply form definition as `elements[].id`. " +
-                "Flyt can use the legal ground code after `/systemid/` to set the archive value.\n\n" +
+            "Send the legal ground code (`functionalId`) as `elements[].value` when submitting an instance. " +
+                "Use the field ID from the eApply form definition as `elements[].id`.\n\n" +
                 "Example instance element\n\n```json\n$SKJERMINGSHJEMMEL_INSTANCE_ELEMENT_EXAMPLE\n```",
     )
     @ApiResponse(
@@ -97,8 +96,6 @@ class ArchiveOptionController(
     fun getSkjermingshjemmelOptions(): List<SkjermingshjemmelOption> = options.getSkjermingshjemmelOptions()
 
     private companion object {
-        private const val SKJERMINGSHJEMMEL_SYSTEM_ID =
-            "https://api.felleskomponent.no/arkiv/kodeverk/skjermingshjemmel/systemid"
         private const val HJEMMELSKODE = "Offl. § 24 tredje ledd"
         private const val HJEMMELSNAVN = "$HJEMMELSKODE (opplysninger for å unngå straffbare handlinger)"
 
@@ -106,7 +103,7 @@ class ArchiveOptionController(
             """
             [
               {
-                "id": "https://api.felleskomponent.no/arkiv/noark/administrativenhet/systemid/200193",
+                "id": "200193",
                 "displayName": "Tannlegevakt #200193"
               }
             ]
@@ -116,7 +113,7 @@ class ArchiveOptionController(
             """
             [
               {
-                "id": "https://api.felleskomponent.no/arkiv/kodeverk/tilgangsrestriksjon/systemid/200004",
+                "id": "200004",
                 "displayName": "[SPO] Sensitivt persondokument #200004"
               }
             ]
@@ -126,14 +123,14 @@ class ArchiveOptionController(
             """
             [
               {
-                "technicalId": "$SKJERMINGSHJEMMEL_SYSTEM_ID/200002",
-                "functionalId": "$SKJERMINGSHJEMMEL_SYSTEM_ID/$HJEMMELSKODE",
+                "technicalId": "200002",
+                "functionalId": "$HJEMMELSKODE",
                 "displayName": "[$HJEMMELSKODE] $HJEMMELSNAVN #200002"
               }
             ]
             """
 
         private const val SKJERMINGSHJEMMEL_INSTANCE_ELEMENT_EXAMPLE =
-            """{"id": "Case.ExemptionBasis", "value": "$SKJERMINGSHJEMMEL_SYSTEM_ID/$HJEMMELSKODE"}"""
+            """{"id": "Case.ExemptionBasis", "value": "$HJEMMELSKODE"}"""
     }
 }
