@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController
 )
 @ApiResponse(
     responseCode = "503",
-    description = "The archive resources for this list are still loading. Retry the request later.",
+    description = "Archive options are loading, the Kafka topic is unavailable, or all cached records expired.",
     content = [Content()],
 )
 @RestController

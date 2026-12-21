@@ -96,6 +96,9 @@ class SourceApplicationAccessTest {
     @Test
     fun `archive options wait for replay and reflect valid fresh Kafka records`() {
         mockToken(EAPPLY_CLIENT)
+        getHealth("/actuator/health").andExpect(status().isOk)
+        getHealth("/actuator/health/liveness").andExpect(status().isOk)
+        getHealth("/actuator/health/readiness").andExpect(status().isServiceUnavailable)
         archiveOptionPaths.forEach { path ->
             getWithToken(path).andExpect(status().isServiceUnavailable)
         }
@@ -189,6 +192,7 @@ class SourceApplicationAccessTest {
                     .andExpect(jsonPath("$[0].functionalId").value(HJEMMELSKODE))
                     .andExpect(jsonPath("$[0].displayName").value("[$HJEMMELSKODE] ${skjermingshjemmel.navn} #200002"))
                 getWithToken(ADMINISTRATIV_ENHET_PATH).andExpect(status().isServiceUnavailable)
+                getHealth("/actuator/health/readiness").andExpect(status().isServiceUnavailable)
             }
 
             archiveKafkaConsumer.schedulePollTask {
@@ -202,6 +206,7 @@ class SourceApplicationAccessTest {
                 )
             }
             await().untilAsserted {
+                getHealth("/actuator/health/readiness").andExpect(status().isOk)
                 getWithToken(ADMINISTRATIV_ENHET_PATH)
                     .andExpect(status().isOk)
                     .andExpect(jsonPath("$.length()").value(1))
@@ -236,6 +241,8 @@ class SourceApplicationAccessTest {
 
     private fun getWithToken(path: String): ResultActions =
         mvc.perform(get(CONTEXT_PATH + path).contextPath(CONTEXT_PATH).header("Authorization", "Bearer token"))
+
+    private fun getHealth(path: String): ResultActions = mvc.perform(get(CONTEXT_PATH + path).contextPath(CONTEXT_PATH))
 
     private fun mockToken(client: String) {
         // NAM sets aud to the client that asked for a client_credentials token.

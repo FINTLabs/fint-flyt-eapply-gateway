@@ -72,8 +72,11 @@ class ArchiveOptionService(
 }
 
 private fun <T : FintResource> ArchiveResourceCache<T>.availableValues(): List<T> =
-    currentValues()
-        ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Archive options are still loading.")
+    try {
+        currentValues()
+    } catch (e: ArchiveResourcesUnavailableException) {
+        throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.message, e)
+    }
 
 private fun Begrep.isSelectableOn(date: LocalDate): Boolean = passiv != true && gyldighetsperiode.includes(date)
 

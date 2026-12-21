@@ -1,62 +1,87 @@
 package no.novari.flyt.eapply.gateway.archive
 
+import com.github.benmanes.caffeine.cache.Caffeine
 import no.novari.fint.model.resource.FintResource
-import no.novari.flyt.cache.FlytCache
-import no.novari.flyt.eapply.gateway.instance.update
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.springframework.kafka.support.converter.RecordMessageConverter
 import java.time.Duration
 import java.time.Instant
 
-// The daily republish can run up to 12 hours late before its previous snapshot expires.
+// Allow 12 hours beyond the expected daily full publication.
 private val ARCHIVE_RESOURCE_MAX_AGE: Duration = Duration.ofHours(36)
+
+internal enum class ArchiveResourceReplayState(
+    val unavailableReason: String? = null,
+) {
+    LOADING("Archive options are still loading."),
+    TOPIC_UNAVAILABLE("The Kafka topic for this archive option list is unavailable."),
+    COMPLETE,
+}
+
+internal class ArchiveResourcesUnavailableException(
+    message: String,
+) : RuntimeException(message)
 
 class ArchiveResourceCache<T : FintResource>(
     val topic: String,
     private val resourceType: Class<T>,
 ) {
-    private val records = FlytCache<String, PublishedResource<T>>(topic, ARCHIVE_RESOURCE_MAX_AGE)
+    // Retain the latest record for each key, including stale records, to distinguish expiry from a true empty list.
+    private val records = Caffeine.newBuilder().maximumSize(1_000_000).build<String, PublishedResource<T>>()
 
     @Volatile
-    var isReady = false
+    internal var replayState = ArchiveResourceReplayState.LOADING
         private set
 
+    @Synchronized
     internal fun update(
         record: ConsumerRecord<String, Any>,
         messageConverter: RecordMessageConverter,
     ) {
         val key = record.key() ?: return
-        val resource =
-            record.value()?.let {
-                resourceType.cast(messageConverter.toMessage(record, null, null, resourceType).payload)
-            }
-        records.update(key, resource?.let { PublishedResource(it, Instant.ofEpochMilli(record.timestamp())) })
+        if (record.value() == null) {
+            records.invalidate(key)
+            return
+        }
+
+        val resource = resourceType.cast(messageConverter.toMessage(record, null, null, resourceType).payload)
+        records.put(key, PublishedResource(resource, Instant.ofEpochMilli(record.timestamp())))
     }
 
     @Synchronized
     internal fun reset() {
-        isReady = false
-        records.clear()
+        replayState = ArchiveResourceReplayState.LOADING
+        records.invalidateAll()
     }
 
     @Synchronized
     internal fun completeReplay() {
-        isReady = true
+        replayState = ArchiveResourceReplayState.COMPLETE
     }
 
     @Synchronized
-    internal fun currentValues(now: Instant = Instant.now()): List<T>? {
-        if (!isReady) return null
+    internal fun markTopicUnavailable() {
+        replayState = ArchiveResourceReplayState.TOPIC_UNAVAILABLE
+    }
+
+    @Synchronized
+    internal fun currentValues(now: Instant = Instant.now()): List<T> {
+        replayState.unavailableReason?.let { throw ArchiveResourcesUnavailableException(it) }
 
         // Use the Kafka timestamp so that replay cannot give a removed record a new lifetime.
         val cutoff = now.minus(ARCHIVE_RESOURCE_MAX_AGE)
-        return records
-            .values()
-            .asSequence()
-            .filter { !it.publishedAt.isBefore(cutoff) }
-            .map { it.resource }
-            .distinct()
-            .toList()
+        val snapshot = records.asMap().values
+        val values =
+            snapshot
+                .asSequence()
+                .filter { !it.publishedAt.isBefore(cutoff) }
+                .map { it.resource }
+                .distinct()
+                .toList()
+        if (values.isEmpty() && snapshot.isNotEmpty()) {
+            throw ArchiveResourcesUnavailableException("All Kafka data for this archive option list has expired.")
+        }
+        return values
     }
 
     private data class PublishedResource<T>(
