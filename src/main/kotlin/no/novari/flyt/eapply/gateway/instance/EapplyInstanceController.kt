@@ -130,7 +130,7 @@ class EapplyInstanceController(
                 ),
                 ApiResponse(
                     responseCode = "413",
-                    description = "Request or file is too large.",
+                    description = "Request is too large.",
                     content = [Content()],
                 ),
                 ApiResponse(
@@ -142,18 +142,13 @@ class EapplyInstanceController(
                     responseCode = "422",
                     description =
                         "The instance was rejected during processing, for example because no active integration " +
-                            "exists for the form, the case owner could not be resolved, a file reference or " +
-                            "media type is invalid, or Flyt cannot store a file.",
+                            "exists for the form, the case owner could not be resolved, or the instance refers to a " +
+                            "file part, which only the multipart endpoint accepts.",
                     content = [Content()],
                 ),
                 ApiResponse(
                     responseCode = "500",
                     description = "System error in the gateway. Send the instance again later.",
-                    content = [Content()],
-                ),
-                ApiResponse(
-                    responseCode = "502",
-                    description = "Flyt could not store a file. Send the instance again later.",
                     content = [Content()],
                 ),
             ],
@@ -224,7 +219,8 @@ class EapplyInstanceController(
                     description =
                         "The instance was rejected during processing, for example because no active integration " +
                             "exists for the form, the case owner could not be resolved, a file reference or " +
-                            "media type is invalid, or Flyt cannot store a file.",
+                            "media type is invalid (also a wildcard such as application/*), or Flyt cannot store " +
+                            "a file.",
                     content = [Content()],
                 ),
                 ApiResponse(
@@ -234,7 +230,7 @@ class EapplyInstanceController(
                 ),
                 ApiResponse(
                     responseCode = "502",
-                    description = "Flyt could not store a file. Send the instance again later.",
+                    description = "Flyt could not store a file from the multipart request. Send it again later.",
                     content = [Content()],
                 ),
             ],
