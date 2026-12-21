@@ -6,9 +6,8 @@ import no.novari.fint.model.resource.FintResource
 import no.novari.fint.model.resource.arkiv.kodeverk.SkjermingshjemmelResource
 import no.novari.fint.model.resource.arkiv.kodeverk.TilgangsrestriksjonResource
 import no.novari.fint.model.resource.arkiv.noark.AdministrativEnhetResource
-import org.springframework.http.HttpStatus
+import no.novari.flyt.cache.FlytCache
 import org.springframework.stereotype.Service
-import org.springframework.web.server.ResponseStatusException
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -16,14 +15,14 @@ private val ARCHIVE_TIME_ZONE = ZoneId.of("Europe/Oslo")
 
 @Service
 class ArchiveOptionService(
-    private val administrativEnhetResourceCache: ArchiveResourceCache<AdministrativEnhetResource>,
-    private val tilgangsrestriksjonResourceCache: ArchiveResourceCache<TilgangsrestriksjonResource>,
-    private val skjermingshjemmelResourceCache: ArchiveResourceCache<SkjermingshjemmelResource>,
+    private val administrativEnhetResourceCache: FlytCache<String, AdministrativEnhetResource>,
+    private val tilgangsrestriksjonResourceCache: FlytCache<String, TilgangsrestriksjonResource>,
+    private val skjermingshjemmelResourceCache: FlytCache<String, SkjermingshjemmelResource>,
 ) {
     fun getAdministrativEnhetOptions(): List<ArchiveOption> {
         val today = LocalDate.now(ARCHIVE_TIME_ZONE)
         return administrativEnhetResourceCache
-            .availableValues()
+            .distinctValues()
             .filter { it.gyldighetsperiode.includes(today) }
             .mapNotNull { resource -> resource.toOption(resource.navn) }
             .sortedBy(ArchiveOption::displayName)
@@ -32,7 +31,7 @@ class ArchiveOptionService(
     fun getTilgangsrestriksjonOptions(): List<ArchiveOption> {
         val today = LocalDate.now(ARCHIVE_TIME_ZONE)
         return tilgangsrestriksjonResourceCache
-            .availableValues()
+            .distinctValues()
             .filter { it.isSelectableOn(today) }
             .mapNotNull { resource -> resource.toOption(resource.navn, resource.kode) }
             .sortedBy(ArchiveOption::displayName)
@@ -41,7 +40,7 @@ class ArchiveOptionService(
     fun getSkjermingshjemmelOptions(): List<SkjermingshjemmelOption> {
         val today = LocalDate.now(ARCHIVE_TIME_ZONE)
         return skjermingshjemmelResourceCache
-            .availableValues()
+            .distinctValues()
             .filter { it.isSelectableOn(today) }
             .mapNotNull { resource ->
                 val code = resource.kode?.takeIf(String::isNotBlank) ?: return@mapNotNull null
@@ -70,13 +69,6 @@ class ArchiveOptionService(
         return ArchiveOption(systemId, "$codePrefix$label #$systemId")
     }
 }
-
-private fun <T : FintResource> ArchiveResourceCache<T>.availableValues(): List<T> =
-    try {
-        currentValues()
-    } catch (e: ArchiveResourcesUnavailableException) {
-        throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.message, e)
-    }
 
 private fun Begrep.isSelectableOn(date: LocalDate): Boolean = passiv != true && gyldighetsperiode.includes(date)
 

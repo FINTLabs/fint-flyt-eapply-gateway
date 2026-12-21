@@ -31,10 +31,8 @@ in `novari.flyt.security.public-paths`. `SwaggerAccessTest` fails if a springdoc
 fint-flyt-architecture builds the API documentation from it. After an API change, run `gradle check` and commit the
 updated file.
 
-Archive option endpoints return `503` while their Kafka topic is loading, when it is unavailable, or when all cached
-records have expired. The 36-hour freshness window uses Kafka record timestamps and assumes a full daily republish.
-The readiness probe waits for the initial replay of available topics. A confirmed missing topic is reported by its
-own endpoint, so the rest of the gateway can serve traffic.
+Archive option endpoints read from local `FlytCache` caches populated by Kafka resource consumers. A list can be empty
+while its consumer replays the topic at startup.
 
 In a multipart instance, a value with `partName` refers to a file part: the file is stored in file-service and the value
 becomes its file ID. `EapplyFormDefinitionValidator` checks the form definitions (unique element IDs, only groups can

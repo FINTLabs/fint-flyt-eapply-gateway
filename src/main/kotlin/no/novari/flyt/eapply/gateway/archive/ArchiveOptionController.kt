@@ -25,11 +25,6 @@ import org.springframework.web.bind.annotation.RestController
     description = "Missing or invalid bearer token, or a token from another client.",
     content = [Content()],
 )
-@ApiResponse(
-    responseCode = "503",
-    description = "Archive options are loading, the Kafka topic is unavailable, or all cached records expired.",
-    content = [Content()],
-)
 @RestController
 @RequestMapping("$EXTERNAL_API/eapply", produces = [MediaType.APPLICATION_JSON_VALUE])
 class ArchiveOptionController(

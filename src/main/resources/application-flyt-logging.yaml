@@ -3,15 +3,6 @@ management:
         health:
             probes:
                 enabled: true
-            group:
-                readiness:
-                    include: readinessState,archiveResources
-                    status:
-                        order: down,out-of-service,loading,up,unknown
-                        http-mapping:
-                            down: 503
-                            out-of-service: 503
-                            loading: 503
     endpoints:
         web:
             exposure:

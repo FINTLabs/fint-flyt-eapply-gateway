@@ -166,9 +166,6 @@
           },
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
-          },
-          "503": {
-            "description": "Archive options are loading, the Kafka topic is unavailable, or all cached records expired."
           }
         },
         "security": [
@@ -208,9 +205,6 @@
           },
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
-          },
-          "503": {
-            "description": "Archive options are loading, the Kafka topic is unavailable, or all cached records expired."
           }
         },
         "security": [
@@ -304,9 +298,6 @@
           },
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
-          },
-          "503": {
-            "description": "Archive options are loading, the Kafka topic is unavailable, or all cached records expired."
           }
         },
         "security": [
