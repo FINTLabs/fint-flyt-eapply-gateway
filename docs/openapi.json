@@ -166,6 +166,9 @@
           },
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "503": {
+            "description": "The archive resources for this list are still loading. Retry the request later."
           }
         },
         "security": [
@@ -205,6 +208,9 @@
           },
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "503": {
+            "description": "The archive resources for this list are still loading. Retry the request later."
           }
         },
         "security": [
@@ -298,6 +304,9 @@
           },
           "401": {
             "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "503": {
+            "description": "The archive resources for this list are still loading. Retry the request later."
           }
         },
         "security": [

@@ -6,14 +6,19 @@ import no.novari.fint.model.resource.arkiv.kodeverk.TilgangsrestriksjonResource
 import no.novari.fint.model.resource.arkiv.noark.AdministrativEnhetResource
 import no.novari.fint.model.resource.arkiv.noark.ArkivressursResource
 import no.novari.flyt.cache.FlytCache
+import no.novari.flyt.eapply.gateway.archive.ArchiveResourceCache
+import no.novari.kafka.starter.topic.EntityTopicName
 import no.novari.kafka.starter.topic.KafkaTopics
 import org.apache.kafka.common.TopicPartition
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.kafka.annotation.KafkaListener
+import org.springframework.kafka.config.ContainerPostProcessor
 import org.springframework.kafka.listener.AbstractConsumerSeekAware
 import org.springframework.kafka.listener.CommonErrorHandler
+import org.springframework.kafka.listener.ConcurrentMessageListenerContainer
 import org.springframework.kafka.listener.ConsumerSeekAware
+import org.springframework.kafka.listener.ContainerProperties
 import org.springframework.kafka.listener.DefaultErrorHandler
 import org.springframework.kafka.support.KafkaHeaders
 import org.springframework.messaging.handler.annotation.Header
@@ -50,16 +55,25 @@ class ResourceEntityConfiguration {
         createCache(ArkivressursResource::class.java)
 
     @Bean
-    fun administrativEnhetResourceCache(): FlytCache<String, AdministrativEnhetResource> =
-        createCache(AdministrativEnhetResource::class.java)
+    fun administrativEnhetResourceCache(administrativEnhetResourceTopic: EntityTopicName) =
+        ArchiveResourceCache(administrativEnhetResourceTopic.name, AdministrativEnhetResource::class.java)
 
     @Bean
-    fun tilgangsrestriksjonResourceCache(): FlytCache<String, TilgangsrestriksjonResource> =
-        createCache(TilgangsrestriksjonResource::class.java)
+    fun tilgangsrestriksjonResourceCache(tilgangsrestriksjonResourceTopic: EntityTopicName) =
+        ArchiveResourceCache(tilgangsrestriksjonResourceTopic.name, TilgangsrestriksjonResource::class.java)
 
     @Bean
-    fun skjermingshjemmelResourceCache(): FlytCache<String, SkjermingshjemmelResource> =
-        createCache(SkjermingshjemmelResource::class.java)
+    fun skjermingshjemmelResourceCache(skjermingshjemmelResourceTopic: EntityTopicName) =
+        ArchiveResourceCache(skjermingshjemmelResourceTopic.name, SkjermingshjemmelResource::class.java)
+
+    @Bean
+    fun archiveResourceContainerPostProcessor():
+        ContainerPostProcessor<Any, Any, ConcurrentMessageListenerContainer<Any, Any>> =
+        ContainerPostProcessor { container ->
+            container.containerProperties.setIdleEventInterval(1_000L)
+            container.containerProperties.setIdleBeforeDataMultiplier(1.0)
+            container.containerProperties.assignmentCommitOption = ContainerProperties.AssignmentCommitOption.NEVER
+        }
 
     private fun <T : Any> createCache(resourceClass: Class<T>): FlytCache<String, T> =
         FlytCache(resourceClass.name.lowercase(Locale.ROOT))
@@ -69,9 +83,6 @@ class ResourceEntityConfiguration {
 class ResourceEntityConsumers(
     private val personalressursResourceCache: FlytCache<String, PersonalressursResource>,
     private val arkivressursResourceCache: FlytCache<String, ArkivressursResource>,
-    private val administrativEnhetResourceCache: FlytCache<String, AdministrativEnhetResource>,
-    private val tilgangsrestriksjonResourceCache: FlytCache<String, TilgangsrestriksjonResource>,
-    private val skjermingshjemmelResourceCache: FlytCache<String, SkjermingshjemmelResource>,
 ) : AbstractConsumerSeekAware() {
     @KafkaListener(topics = ["#{@personalressursResourceTopic.name}"])
     fun onPersonalressursResource(
@@ -84,24 +95,6 @@ class ResourceEntityConsumers(
         @Payload(required = false) resource: ArkivressursResource?,
         @Header(KafkaHeaders.RECEIVED_KEY, required = false) key: String?,
     ) = arkivressursResourceCache.update(key, resource)
-
-    @KafkaListener(topics = ["#{@administrativEnhetResourceTopic.name}"])
-    fun onAdministrativEnhetResource(
-        @Payload(required = false) resource: AdministrativEnhetResource?,
-        @Header(KafkaHeaders.RECEIVED_KEY, required = false) key: String?,
-    ) = administrativEnhetResourceCache.update(key, resource)
-
-    @KafkaListener(topics = ["#{@tilgangsrestriksjonResourceTopic.name}"])
-    fun onTilgangsrestriksjonResource(
-        @Payload(required = false) resource: TilgangsrestriksjonResource?,
-        @Header(KafkaHeaders.RECEIVED_KEY, required = false) key: String?,
-    ) = tilgangsrestriksjonResourceCache.update(key, resource)
-
-    @KafkaListener(topics = ["#{@skjermingshjemmelResourceTopic.name}"])
-    fun onSkjermingshjemmelResource(
-        @Payload(required = false) resource: SkjermingshjemmelResource?,
-        @Header(KafkaHeaders.RECEIVED_KEY, required = false) key: String?,
-    ) = skjermingshjemmelResourceCache.update(key, resource)
 
     override fun onPartitionsAssigned(
         assignments: Map<TopicPartition, Long>,

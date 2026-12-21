@@ -25,6 +25,11 @@ import org.springframework.web.bind.annotation.RestController
     description = "Missing or invalid bearer token, or a token from another client.",
     content = [Content()],
 )
+@ApiResponse(
+    responseCode = "503",
+    description = "The archive resources for this list are still loading. Retry the request later.",
+    content = [Content()],
+)
 @RestController
 @RequestMapping("$EXTERNAL_API/eapply", produces = [MediaType.APPLICATION_JSON_VALUE])
 class ArchiveOptionController(
