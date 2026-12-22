@@ -31,6 +31,10 @@ in `novari.flyt.security.public-paths`. `SwaggerAccessTest` fails if a springdoc
 fint-flyt-architecture builds the API documentation from it. After an API change, run `gradle check` and commit the
 updated file.
 
+Archive option endpoints read from local `FlytCache` caches populated by Kafka resource consumers. A list can be empty
+while its consumer replays the topic at startup. Options deleted at the source can still appear until their cache
+entries expire if Kafka receives no deletion event.
+
 In a multipart instance, a value with `partName` refers to a file part: the file is stored in file-service and the value
 becomes its file ID. `EapplyFormDefinitionValidator` checks the form definitions (unique element IDs, only groups can
 have children and repeat), and Bean Validation checks that instances have `metadata.formId`, `metadata.instanceId` and

@@ -7,6 +7,10 @@
   },
   "tags": [
     {
+      "description": "Retrieve Noark resources and archive code lists for the customer's organisation.",
+      "name": "Archive options"
+    },
+    {
       "description": "Receive eApply form definitions as Flyt integration metadata.",
       "name": "Metadata"
     },
@@ -135,6 +139,85 @@
         ]
       }
     },
+    "/api/eapply/kodeverk/skjermingshjemmel": {
+      "get": {
+        "description": "Send the legal ground code (`functionalId`) as `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`.\n\nExample instance element\n\n```json\n{\"id\": \"Case.ExemptionBasis\", \"value\": \"Offl. § 24 tredje ledd\"}\n```",
+        "operationId": "getSkjermingshjemmelOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "technicalId": "200002",
+                    "functionalId": "Offl. § 24 tredje ledd",
+                    "displayName": "[Offl. § 24 tredje ledd] Offl. § 24 tredje ledd (opplysninger for å unngå straffbare handlinger) #200002"
+                  }
+                ],
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SkjermingshjemmelOption"
+                  }
+                }
+              }
+            },
+            "description": "Available legal grounds for shielding. Returns an empty list when none are available."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List legal grounds for shielding",
+        "tags": [
+          "Archive options"
+        ]
+      }
+    },
+    "/api/eapply/kodeverk/tilgangsrestriksjon": {
+      "get": {
+        "description": "Send the selected system ID (`id`) as a string in `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`, for example `Case.AccessRestriction`.",
+        "operationId": "getTilgangsrestriksjonOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "id": "200004",
+                    "displayName": "[SPO] Sensitivt persondokument #200004"
+                  }
+                ],
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArchiveOption"
+                  }
+                }
+              }
+            },
+            "description": "Available access restrictions. Returns an empty list when none are available."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List access restrictions",
+        "tags": [
+          "Archive options"
+        ]
+      }
+    },
     "/api/eapply/metadata": {
       "post": {
         "description": "Receives an eApply form definition and maps it to Flyt integration metadata.",
@@ -188,10 +271,66 @@
           "Metadata"
         ]
       }
+    },
+    "/api/eapply/noark/administrativenhet": {
+      "get": {
+        "description": "Send the selected system ID (`id`) as a string in `elements[].value` when submitting an instance. Use the field ID from the eApply form definition as `elements[].id`, for example `Case.AdministrativeUnit`.",
+        "operationId": "getAdministrativEnhetOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "id": "200193",
+                    "displayName": "Tannlegevakt #200193"
+                  }
+                ],
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArchiveOption"
+                  }
+                }
+              }
+            },
+            "description": "Available administrative units. Returns an empty list when none are available."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List administrative units",
+        "tags": [
+          "Archive options"
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ArchiveOption": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Label to display in eApply."
+          },
+          "id": {
+            "type": "string",
+            "description": "FINT system ID as a string. Submit it as the selected value."
+          }
+        },
+        "required": [
+          "displayName",
+          "id"
+        ]
+      },
       "CaseStatus": {
         "type": "object",
         "description": "Status for a source application instance.",
@@ -445,7 +584,29 @@
           "instance"
         ]
       },
-      "JsonNode": {}
+      "JsonNode": {},
+      "SkjermingshjemmelOption": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Label to display in eApply."
+          },
+          "functionalId": {
+            "type": "string",
+            "description": "Functional legal ground code. Submit it as the selected value."
+          },
+          "technicalId": {
+            "type": "string",
+            "description": "FINT system ID for the code list entry, as a string."
+          }
+        },
+        "required": [
+          "displayName",
+          "functionalId",
+          "technicalId"
+        ]
+      }
     },
     "securitySchemes": {
       "bearerAuth": {

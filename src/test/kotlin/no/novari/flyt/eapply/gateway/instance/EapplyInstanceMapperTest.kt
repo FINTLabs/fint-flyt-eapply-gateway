@@ -104,6 +104,21 @@ class EapplyInstanceMapperTest {
     }
 
     @Test
+    fun `forwards archive selection codes under the configured eApply field IDs`() {
+        val values =
+            mapOf(
+                "Case.AdministrativeUnit" to "200193",
+                "Case.AccessRestriction" to "200004",
+                "Case.ExemptionBasis" to "Offl. § 13/fvl. § 13",
+            )
+        val instance = EapplyInstance(elements = values.map { (key, value) -> element(key, value) })
+
+        val result = mapper.map(99L, instance) { error("Unexpected file") }
+
+        assertEquals(values, result.valuePerKey)
+    }
+
+    @Test
     fun `maps case instance values to instance object`() {
         val instance =
             EapplyInstance(
