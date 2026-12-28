@@ -443,7 +443,8 @@
               "File",
               "Bool",
               "Boolean",
-              "Group"
+              "Group",
+              null
             ],
             "example": "String",
             "minLength": 1
